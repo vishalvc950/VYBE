@@ -1,0 +1,1062 @@
+# VYBE MUSIC PLAYER — MASTER ENGINEERING TASK
+## Fix Irrelevant Song Recommendations and Build a High-Quality, Spotify-Inspired Song Radio System
+
+You are working on my existing music application, VYBE.
+
+Your task is to investigate, diagnose, redesign, implement, and thoroughly test the song recommendation and radio queue generation system.
+
+The current problem is that when I start a radio station from a specific song, the application frequently suggests irrelevant tracks. These tracks may belong to unrelated genres, have different moods, have no meaningful musical similarities, or appear simply because they match a generic search query.
+
+I do not want superficial fixes.
+
+I want a reliable, maintainable recommendation engine that produces coherent, relevant, enjoyable song-radio queues inspired by the general recommendation principles used by Spotify and YouTube Music.
+
+Do not claim that you are reproducing their proprietary algorithms. Implement a practical recommendation system using the actual data, APIs, and infrastructure available in this project.
+
+---
+
+# PHASE 1 — INSPECT THE EXISTING PROJECT BEFORE CHANGING CODE
+
+Start by understanding the existing application.
+
+Inspect:
+
+1. The project structure.
+2. The current song-search implementation.
+3. The current music provider and API integrations.
+4. The song metadata returned by each provider.
+5. The radio-generation function.
+6. The next-song and autoplay logic.
+7. The queue-management system.
+8. The audio-player state management.
+9. The existing database and listening-history storage.
+10. Existing caching and duplicate-detection logic.
+11. The application's error handling.
+12. Existing tests and build commands.
+
+Search the codebase for functions and components related to:
+
+- generateRadio
+- startRadio
+- getRelatedTracks
+- getSimilarSongs
+- fetchRecommendations
+- searchSongs
+- autoplay
+- playNext
+- nextTrack
+- queue
+- playbackHistory
+- listeningHistory
+- trackMetadata
+
+These are examples of possible names, not guaranteed function names.
+
+Trace the actual execution path from:
+
+USER SELECTS A SONG
+    ↓
+USER STARTS RADIO
+    ↓
+APPLICATION IDENTIFIES THE SEED TRACK
+    ↓
+RECOMMENDATION CANDIDATES ARE FETCHED
+    ↓
+CANDIDATES ARE NORMALIZED
+    ↓
+IRRELEVANT CANDIDATES ARE FILTERED
+    ↓
+REMAINING TRACKS ARE SCORED
+    ↓
+RECOMMENDATIONS ARE RANKED
+    ↓
+DUPLICATES ARE REMOVED
+    ↓
+RADIO QUEUE IS CREATED
+    ↓
+PLAYER PLAYS TRACKS IN QUEUE ORDER
+    ↓
+QUEUE IS REFILLED WHEN NECESSARY
+
+Identify precisely where irrelevant tracks enter the pipeline.
+
+Determine whether the current system uses:
+- A search query such as "[song title] similar songs".
+- An artist-based search.
+- Genre matching.
+- An external recommendation endpoint.
+- YouTube search results.
+- A music catalog API.
+- A manually defined playlist.
+- Random tracks from an API response.
+- A mixture of these methods.
+
+Do not assume any API has capabilities it does not provide.
+
+Read its actual implementation and documentation where necessary.
+
+Before changing anything, write a short internal diagnosis of the root causes. Then implement the solution.
+
+Do not stop after producing the diagnosis or a plan.
+
+You must continue through implementation, testing, and verification.
+
+Preserve the existing application architecture unless a change is genuinely necessary.
+
+Do not rebuild the entire application or damage working features.
+
+---
+
+# PHASE 2 — ESTABLISH A STRICT SONG IDENTITY MODEL
+
+Recommendations are only as good as their underlying metadata.
+
+Create or improve a normalized Track model that works with the existing project.
+
+Each track should contain as many of the following fields as the actual provider can reliably supply:
+
+{
+  "id": "provider-specific-track-id",
+  "provider": "actual-provider",
+  "title": "Track title",
+  "normalizedTitle": "normalized track title",
+  "artists": ["Artist name"],
+  "primaryArtist": "Artist name",
+  "album": "Album name",
+  "durationMs": 210000,
+  "releaseDate": "YYYY-MM-DD",
+  "genres": [],
+  "language": null,
+  "isExplicit": null,
+  "isLive": null,
+  "isRemix": null,
+  "isCover": null,
+  "isInstrumental": null,
+  "isOfficialAudio": null,
+  "isMusicTrack": true,
+  "bpm": null,
+  "key": null,
+  "energy": null,
+  "danceability": null,
+  "acousticness": null,
+  "valence": null,
+  "loudness": null,
+  "sourceMetadata": {}
+}
+
+This is a conceptual schema, not a requirement to fabricate unavailable metadata.
+
+Use null or omit unsupported fields.
+
+Never assign a fabricated BPM, genre, mood, language, or audio feature to a track.
+
+Keep the provider-specific information needed to play the selected track.
+
+Do not confuse:
+- The song title with the album title.
+- The primary artist with a featured artist.
+- A song with its music video.
+- A studio recording with a live performance.
+- A remix with the original.
+- An original recording with a cover.
+- An official audio upload with an unrelated video.
+
+If the application uses YouTube or another video-based provider, verify that candidate results represent actual music tracks before including them in a radio queue.
+
+Avoid unrelated interviews, lyric videos when inappropriate, reaction videos, tutorials, fan edits, and nonmusical uploads.
+
+Do not make title normalization overly aggressive. Preserve meaningful words and artist distinctions.
+
+---
+
+# PHASE 3 — BUILD A MULTI-STAGE RECOMMENDATION PIPELINE
+
+Implement the recommendation engine as distinct stages.
+
+Recommended architecture:
+
+1. Seed-track validation.
+2. Candidate generation.
+3. Metadata normalization.
+4. Candidate filtering.
+5. Musical similarity scoring.
+6. Ranking and reranking.
+7. Duplicate elimination.
+8. Diversity control.
+9. Queue sequencing.
+10. Feedback collection.
+11. Queue replenishment.
+
+Keep these stages independently testable.
+
+Avoid placing all recommendation logic inside the player UI component.
+
+The radio engine should accept a seed track and return a ranked list of valid, playable, relevant candidates.
+
+Conceptually:
+
+generateRadio({
+    seedTrack,
+    userTasteProfile,
+    listeningHistory,
+    previouslyPlayedTracks,
+    queueSize,
+    excludedTrackIds
+})
+
+Adapt the function signature to the existing architecture.
+
+The implementation must remain compatible with the existing player and provider APIs.
+
+---
+
+# PHASE 4 — GENERATE BETTER CANDIDATES
+
+This phase is critical.
+
+A ranking algorithm cannot rescue a candidate pool full of unrelated songs.
+
+## 4.1 Candidate sources
+
+Use the best legitimate sources actually available in the application.
+
+Depending on existing integrations, candidate sources may include:
+
+- A genuine related-tracks endpoint.
+- Artist discographies.
+- Tracks from the same album.
+- Songs associated with similar artists.
+- Genre-filtered catalog searches.
+- A provider's documented recommendation API.
+- Existing catalog metadata.
+- User listening history.
+- Songs commonly enjoyed alongside the seed track, when real data is available.
+
+Do not assume that a particular provider offers a recommendation endpoint.
+
+Verify the available capabilities first.
+
+Use multiple candidate sources when possible.
+
+Assign a source-quality weight to each candidate rather than treating every search result as equally relevant.
+
+For example:
+- A verified related-track result can receive a strong initial relevance signal.
+- A track from a closely related artist can receive a moderate signal.
+- A generic search result should receive a lower initial signal until its relevance is verified.
+
+These are ranking principles, not fixed provider guarantees.
+
+## 4.2 Search strategy
+
+If only search-based candidate generation is available, use several focused queries instead of one broad query.
+
+Possible query patterns:
+
+- "[seed title] [seed artist] similar songs"
+- "[seed artist] similar artists"
+- "songs similar to [seed title]"
+- "[verified seed genre] [verified mood] songs"
+- "[seed artist] [related artist] similar music"
+
+Generate queries only from metadata that is actually known.
+
+Do not assume that a song is sad, romantic, acoustic, Punjabi, Hindi, or indie just because its title suggests it.
+
+Search results must be treated as candidate discovery, not final recommendations.
+
+A result appearing for a query does not prove musical similarity.
+
+Do not allow a single broad query to fill the entire queue.
+
+Do not repeatedly request the same query and append its results without deduplication.
+
+If the provider has rate limits, implement appropriate batching and caching.
+
+## 4.3 Candidate pool size
+
+Gather a sufficiently large candidate pool before ranking.
+
+Aim for approximately 50–150 candidate records when the provider and catalog permit it.
+
+This is a target, not a requirement to make excessive API calls.
+
+Deduplicate candidates before spending resources on further enrichment.
+
+If only a small number of high-quality candidates are available, return fewer results rather than filling the queue with irrelevant songs.
+
+Never fabricate tracks to reach a target queue size.
+
+---
+
+# PHASE 5 — IMPLEMENT REAL MUSICAL SIMILARITY SCORING
+
+Create a transparent, configurable scoring system.
+
+A candidate should be evaluated against the seed track, not merely against the user's general music taste.
+
+The initial implementation should consider the following dimensions.
+
+## 5.1 Recommended scoring model
+
+When the necessary signals are available, calculate:
+
+SIMILARITY SCORE =
+    0.25 × GENRE AND STYLE SIMILARITY
+  + 0.20 × MOOD AND EMOTIONAL SIMILARITY
+  + 0.15 × VOCAL AND ARRANGEMENT SIMILARITY
+  + 0.15 × TEMPO AND ENERGY SIMILARITY
+  + 0.10 × ARTIST OR RELATED-ARTIST AFFINITY
+  + 0.10 × VERIFIED LISTENER CO-OCCURRENCE
+  + 0.05 × USER PREFERENCE MATCH
+
+Normalize the score to a range of 0–100.
+
+IMPORTANT:
+
+These weights are initial engineering defaults, not Spotify's actual weights and not empirically proven optimal values.
+
+Make them configurable.
+
+Only calculate a dimension when reliable evidence exists.
+
+Renormalize the weights across available signals so that missing metadata does not automatically destroy a candidate's score.
+
+However, do not interpret missing information as evidence of a match.
+
+If genre, mood, or audio characteristics are unavailable, lower confidence in the recommendation.
+
+Do not award maximum similarity merely because two tracks share the same artist or language.
+
+## 5.2 Genre and style similarity
+
+Use a hierarchical genre model where practical.
+
+For example:
+
+Indian music
+  └── Hindi music
+      └── Hindi indie
+          └── Acoustic indie
+
+The hierarchy is illustrative.
+
+Use real metadata from the catalog or a maintained genre mapping.
+
+Distinguish between:
+- Exact genre matches.
+- Closely related subgenres.
+- Broad genre relationships.
+- Unrelated genres.
+
+Genre similarity should be a meaningful signal, not the entire recommendation algorithm.
+
+Two songs can sound similar despite having different genre labels.
+
+Conversely, two songs from the same broad genre can sound completely different.
+
+## 5.3 Mood and atmosphere
+
+Represent mood using a consistent vocabulary.
+
+Possible categories include:
+- Melancholic.
+- Romantic.
+- Dreamy.
+- Relaxed.
+- Energetic.
+- Euphoric.
+- Aggressive.
+- Peaceful.
+- Nostalgic.
+- Dark.
+- Playful.
+
+A track may have multiple moods.
+
+Use verified tags, reliable audio features, or a genuine audio-analysis service where available.
+
+If an AI model is used to classify mood from metadata, mark the result as inferred rather than verified.
+
+Do not use title keywords as the sole basis for assigning mood.
+
+A title containing "Love" does not prove that a song sounds romantic.
+
+A title containing "Sad" does not prove that the track is melancholic.
+
+When evidence is weak, retain an unknown mood rather than inventing certainty.
+
+## 5.4 Tempo and energy
+
+If reliable audio features are available, compare:
+- BPM.
+- Energy.
+- Danceability.
+- Acousticness.
+- Loudness.
+- Valence.
+- Instrumental characteristics.
+
+For BPM, use a normalized distance rather than an exact equality test.
+
+For example:
+
+tempoSimilarity =
+    exp(-abs(seedBpm - candidateBpm) / tempoScale)
+
+Choose and tune tempoScale based on observed catalog behavior.
+
+Account for perceived half-time and double-time relationships when practical.
+
+Do not require all tracks to have identical BPM.
+
+Songs can be compatible at different tempos if they share a similar atmosphere.
+
+If these audio features are unavailable, do not invent them or pretend they have been analyzed.
+
+## 5.5 Vocal and arrangement similarity
+
+Where reliable metadata exists, compare:
+- Vocal versus instrumental.
+- Predominantly acoustic versus electronic production.
+- Solo versus group vocals.
+- Vocal intensity.
+- Instrumentation.
+- Production style.
+- Live versus studio recording.
+
+These features can help distinguish songs that share a genre but have very different listening experiences.
+
+Do not claim to perform actual audio analysis unless the implementation processes audio or uses a legitimate analysis provider.
+
+---
+
+# PHASE 6 — USE HARD FILTERS BEFORE RANKING
+
+Implement a filtering stage before the final score is calculated.
+
+Reject candidates when:
+
+1. They are the exact same recording as the seed track.
+2. They are already in the queue.
+3. They have already been played in the current radio session, unless repetition is explicitly permitted.
+4. They are unavailable or unplayable.
+5. They are clearly not music.
+6. They are unrelated videos returned by a video search.
+7. They are malformed records without sufficient identity information.
+8. They are known duplicates of another candidate.
+9. They violate explicit user preferences.
+10. They are clearly incompatible with the seed track based on multiple reliable signals.
+
+Do not automatically reject every track by the seed artist.
+
+Related tracks by the same artist can be excellent recommendations.
+
+Instead, avoid allowing the same artist to dominate the entire queue.
+
+Do not reject a candidate solely because its genre label is missing.
+
+Use a confidence-aware fallback where appropriate.
+
+However, do not let missing metadata make it easy for clearly unrelated results to pass.
+
+## 6.1 Relevance thresholds
+
+Introduce configurable thresholds:
+
+- High confidence: strong musical match.
+- Medium confidence: plausible match with sufficient supporting evidence.
+- Low confidence: weak or insufficient evidence.
+
+Use the score distribution and metadata confidence to determine thresholds.
+
+Do not hard-code arbitrary thresholds without testing them against representative songs.
+
+For example, a candidate with a high artist-affinity score but no evidence of musical similarity should not automatically be considered a high-confidence match.
+
+When the system cannot find enough relevant songs, it should return a smaller queue or use a carefully controlled fallback.
+
+It must not fill missing slots with random popular songs.
+
+---
+
+# PHASE 7 — BUILD A BETTER RADIO QUEUE
+
+The radio queue should feel like a coherent listening session.
+
+Ranking tracks individually is not enough.
+
+The order in which tracks are played also matters.
+
+Implement a reranking stage that considers both:
+- Similarity to the original seed track.
+- Compatibility with the preceding tracks.
+
+For each candidate, calculate a queue utility score:
+
+QUEUE UTILITY =
+    0.75 × SEED SIMILARITY
+  + 0.15 × PREVIOUS-TRACK COMPATIBILITY
+  + 0.10 × APPROPRIATE NOVELTY
+
+These weights are starting values and must be configurable.
+
+The seed similarity should remain the dominant signal.
+
+The radio must not gradually drift into unrelated genres after a few songs.
+
+## 7.1 Prevent artist domination
+
+Implement artist diversity.
+
+As an initial rule:
+- Avoid consecutive tracks by the same primary artist.
+- Prefer different artists when similarly relevant candidates are available.
+- Limit repeated appearances by the same artist in a short queue.
+- Allow additional same-artist tracks when the candidate pool is small or they are exceptionally relevant.
+
+Do not enforce diversity so aggressively that a highly relevant track is rejected merely because its artist has appeared before.
+
+## 7.2 Prevent repetition
+
+Maintain separate tracking for:
+
+- The current queue.
+- Tracks played in the current radio session.
+- Recently played tracks from previous sessions.
+- Tracks explicitly skipped by the user.
+- Tracks saved or liked by the user.
+
+Use stable track identity rather than title-only comparison.
+
+Where cross-provider records refer to the same recording, normalize them sufficiently to detect duplicates.
+
+Avoid treating every cover, remix, live version, and original recording as identical.
+
+At the same time, do not recommend alternate versions repeatedly as a way of circumventing duplicate prevention.
+
+## 7.3 Introduce controlled discovery
+
+The radio should not become monotonous.
+
+A reasonable starting distribution is:
+
+- 70%: close musical matches.
+- 20%: adjacent styles with strong mood or arrangement compatibility.
+- 10%: discovery candidates with a credible connection to the seed track.
+
+These are configurable starting targets, not universal truths.
+
+Every track must satisfy a minimum relevance requirement.
+
+A discovery candidate should still make sense in the context of the selected song.
+
+Do not interpret discovery as permission to insert random tracks.
+
+## 7.4 Smooth transitions
+
+Avoid abrupt changes in mood, energy, or production style when similarly relevant alternatives exist.
+
+For example, a radio seeded with quiet acoustic indie music should not suddenly transition to high-energy electronic dance music merely because both songs have a generic "pop" tag.
+
+However, do not force all tracks to have identical energy.
+
+Natural variation makes radio sessions more enjoyable.
+
+Optimize for a coherent overall listening experience, not mathematical uniformity.
+
+---
+
+# PHASE 8 — PERSONALIZE RECOMMENDATIONS RESPONSIBLY
+
+Use the user's music preferences when real interaction data exists.
+
+Possible positive signals:
+- Listening to most of a track.
+- Replaying a track.
+- Liking a track.
+- Saving a track.
+- Adding a track to a playlist.
+- Listening to a particular artist repeatedly.
+
+Possible negative signals:
+- Skipping a track quickly.
+- Explicitly disliking a track.
+- Selecting "Not interested".
+- Repeatedly rejecting a particular recommendation.
+
+Do not treat every skip as proof that a track is bad.
+
+A user might skip because they are busy, want a different song, or have already heard the track.
+
+Use contextual weighting and repeated observations where possible.
+
+Keep radio relevance and personal preference as separate concepts.
+
+For example:
+
+- Seed relevance answers: "Does this song fit the selected track?"
+- Personal preference answers: "Is this user likely to enjoy this song?"
+
+A candidate should generally satisfy both.
+
+But a highly personalized recommendation must not become completely unrelated to the selected song.
+
+If the application supports multiple users, keep their listening histories and taste profiles separate.
+
+Do not expose private listening history to other users.
+
+If listening history is not yet stored, implement a lightweight, privacy-conscious model using the existing database where appropriate.
+
+Do not add unnecessary infrastructure or require a paid service.
+
+---
+
+# PHASE 9 — IMPLEMENT A STRONG FALLBACK STRATEGY
+
+The application must remain functional when a recommendation provider fails.
+
+However, reliability must not come at the cost of irrelevant music.
+
+Use a fallback hierarchy such as:
+
+1. High-confidence related tracks from a verified recommendation source.
+2. Tracks by verified related artists.
+3. Tracks from the same album or closely related releases.
+4. Genre- and mood-compatible catalog results.
+5. Lower-confidence candidates that still pass the minimum relevance threshold.
+
+Use only sources supported by the existing application.
+
+Do not assume all providers support all of these operations.
+
+If all suitable sources fail:
+- Return the valid recommendations already found.
+- Clearly indicate that more recommendations could not be loaded if necessary.
+- Retry safely when appropriate.
+- Avoid repeatedly requesting the same failed endpoint.
+- Never fill the queue with random songs just to make it appear full.
+
+Keep the player operational even when the radio service is unavailable.
+
+A radio-generation failure must not crash the player or stop an already playing song.
+
+---
+
+# PHASE 10 — FIX AUTOPLAY AND QUEUE REFILLING
+
+The current application may have a separate problem where the radio starts correctly but later returns to a fixed playlist or repeats the same results.
+
+Investigate the entire lifecycle.
+
+When the user starts a radio station:
+
+1. Capture the selected seed track.
+2. Generate a candidate pool.
+3. Build a ranked queue.
+4. Remove duplicates.
+5. Start playback.
+6. Track the radio session.
+7. Refill the queue when it becomes short.
+8. Preserve the session's seed identity.
+9. Avoid regenerating the same candidates.
+10. Continue until the user stops radio or changes the playback context.
+
+The seed track should remain the main relevance anchor throughout the session.
+
+Do not accidentally replace the seed with whichever song happens to be playing next.
+
+Do not allow a queue-refill operation to append an existing default playlist automatically.
+
+Do not start two simultaneous recommendation requests that overwrite each other's results.
+
+Implement cancellation, request deduplication, and stale-response protection where appropriate.
+
+When a user manually selects a new song, define whether the application:
+- Continues the existing radio session.
+- Starts a new radio session.
+- Adds the selected song to the queue without changing the seed.
+
+Follow the app's existing UX conventions.
+
+Make the behavior consistent and predictable.
+
+---
+
+# PHASE 11 — IMPROVE SEARCH-BASED MUSIC DISCOVERY
+
+If VYBE uses a general music search API, fix its role in radio generation.
+
+Search should discover possible candidates, not decide which tracks are played.
+
+For example, searching for:
+
+"Husn Anuv Jain similar songs"
+
+might return:
+- The original song.
+- An unrelated video.
+- A lyric upload.
+- A cover.
+- A popular Hindi song with little musical similarity.
+- A genuinely similar indie track.
+
+The recommendation engine must evaluate each result independently.
+
+Implement:
+- Title normalization.
+- Artist-name verification.
+- Duration sanity checks where applicable.
+- Video-versus-audio classification where possible.
+- Duplicate detection.
+- Query-result caching.
+- Candidate provenance.
+- Relevance scoring.
+- Confidence-aware ranking.
+
+Do not rely exclusively on string similarity.
+
+String similarity is useful for identity matching but does not measure musical similarity.
+
+Do not rank a track highly just because its title contains the seed song's name.
+
+Do not append all API search results directly to the playback queue.
+
+---
+
+# PHASE 12 — ADD OBSERVABILITY AND DEBUGGING
+
+Make the recommendation engine debuggable.
+
+For each generated radio queue, retain a development-only diagnostic record containing:
+
+- Seed track.
+- Candidate source.
+- Candidate title and artist.
+- Identity-match confidence.
+- Genre/style similarity.
+- Mood similarity.
+- Tempo/energy similarity.
+- Artist affinity.
+- User-preference score.
+- Previous-track compatibility.
+- Final ranking score.
+- Metadata confidence.
+- Filtering decision.
+- Reason for rejection.
+- Final queue position.
+
+Use structured logs where possible.
+
+Do not expose internal scores or verbose diagnostics in the normal consumer-facing player UI.
+
+Avoid logging sensitive user information or unnecessary personal listening data.
+
+Provide a development-only way to inspect why a particular candidate was recommended.
+
+For example:
+
+Seed:
+Husn — Anuv Jain
+
+Candidate:
+Example Song — Example Artist
+
+Diagnostic:
+- Style similarity: high
+- Mood similarity: high
+- Tempo compatibility: moderate
+- Artist affinity: low
+- Metadata confidence: high
+- Final decision: accepted
+
+The values above illustrate the desired diagnostic format. They are not claims about any real song.
+
+This feature is essential for identifying why an irrelevant track entered the queue.
+
+---
+
+# PHASE 13 — BUILD A RECOMMENDATION QUALITY TEST SUITE
+
+Create automated tests for the radio engine.
+
+Do not test only whether the queue contains songs.
+
+Test whether the candidates are relevant, unique, playable, and properly ordered.
+
+## Required test cases
+
+### Test 1: Same seed, same radio session
+
+Starting the same radio session twice must not create duplicates within a session.
+
+### Test 2: Same title, different artists
+
+Two songs with the same title but different primary artists must not be incorrectly treated as the same recording.
+
+### Test 3: Different versions
+
+A live version, cover, remix, and original recording must be distinguished appropriately.
+
+### Test 4: Unrelated genre
+
+A clearly unrelated genre must not receive a high score simply because the artist or title matches a search query.
+
+### Test 5: Missing metadata
+
+A track without BPM or mood data must not crash the algorithm.
+
+Its confidence must reflect the missing information.
+
+### Test 6: Same artist
+
+The engine must permit relevant songs by the seed artist without filling the entire queue with that artist.
+
+### Test 7: Repeated API results
+
+The engine must deduplicate overlapping results from multiple sources.
+
+### Test 8: Failed provider
+
+A failed recommendation endpoint must not crash playback.
+
+### Test 9: Queue refill
+
+Refilling the queue must not reintroduce already played tracks or restart a fixed playlist unexpectedly.
+
+### Test 10: Seed persistence
+
+The original seed must remain the primary relevance anchor throughout the radio session.
+
+### Test 11: Similar mood, different artist
+
+A song by another artist with strong musical similarities should be eligible to rank above a less compatible song by the seed artist.
+
+### Test 12: Different language
+
+Do not automatically reject a song because its language differs from the seed.
+
+Instead, consider the user's language preferences and the track's actual musical compatibility.
+
+### Test 13: Low-quality candidate pool
+
+When only a few suitable tracks exist, return fewer recommendations rather than padding the queue with unrelated music.
+
+### Test 14: Concurrent requests
+
+Starting or refreshing radio repeatedly must not cause stale results to overwrite the latest queue.
+
+### Test 15: User feedback
+
+Explicit negative feedback should reduce the likelihood of similar unwanted recommendations when sufficient evidence exists.
+
+### Test 16: Cold start
+
+The system must still generate useful recommendations when the user has no listening history.
+
+In that situation, rely on seed-track relevance rather than inventing a user taste profile.
+
+### Test 17: No fabricated audio features
+
+Missing BPM, genre, mood, and other attributes must remain unknown unless obtained or inferred through an explicitly documented process.
+
+### Test 18: Stable playback identity
+
+The radio engine must preserve the exact provider-specific playback identifier needed by the existing player.
+
+Do not accidentally replace a playable track with a metadata-only record.
+
+Use mocked API responses and deterministic test fixtures.
+
+Do not make real network requests during ordinary unit tests.
+
+---
+
+# PHASE 14 — CREATE A REPRESENTATIVE QUALITY BENCHMARK
+
+Build a small test dataset of seed tracks spanning different musical styles.
+
+Use real metadata from legitimate sources or manually verified fixtures.
+
+Possible categories:
+- Acoustic indie.
+- Hindi romantic music.
+- Punjabi pop.
+- Bollywood dance music.
+- Melancholic indie.
+- Hip-hop.
+- Electronic dance music.
+- Lo-fi.
+- Classical instrumental.
+- Rock.
+
+These categories are examples, not mandatory genre labels.
+
+For each seed, create:
+- A small set of highly relevant candidates.
+- A set of moderately relevant candidates.
+- A set of clearly irrelevant candidates.
+- A set of duplicate or alternate-version candidates.
+- A set of candidates with incomplete metadata.
+
+Verify that:
+- Highly relevant candidates generally rank above irrelevant candidates.
+- The seed artist does not dominate every queue.
+- Duplicates are removed.
+- Missing metadata does not cause crashes.
+- Low-confidence candidates are not promoted without evidence.
+- The queue remains reasonably coherent.
+
+Measure recommendation quality using appropriate ranking metrics where practical.
+
+Useful metrics include:
+- Precision@K.
+- Recall@K when the relevant candidate set is known.
+- NDCG@K.
+- Duplicate rate.
+- Low-confidence recommendation rate.
+- Artist concentration.
+- Queue completion rate.
+
+Do not claim to measure real-world listener satisfaction unless actual user feedback is collected.
+
+Do not fabricate test results.
+
+If a benchmark requires manual relevance labels, document that limitation.
+
+---
+
+# PHASE 15 — PROTECT PERFORMANCE AND API USAGE
+
+The radio system must be efficient.
+
+Implement:
+- Candidate caching.
+- Deduplication before expensive metadata enrichment.
+- Bounded concurrency.
+- Request timeouts.
+- Retry limits.
+- Backoff for temporary failures.
+- Cancellation of obsolete requests.
+- Incremental queue refill.
+- Appropriate cache expiration.
+
+Do not send one API request per candidate if the provider supports efficient batch retrieval.
+
+Do not create infinite retry loops.
+
+Do not call expensive AI services for every track if a deterministic metadata-based comparison is sufficient.
+
+If AI-based mood or style classification is used, cache its results and document the cost, limitations, and data requirements.
+
+Prefer a free, maintainable implementation compatible with the application's existing infrastructure.
+
+Do not add a paid dependency without my explicit approval.
+
+Do not expose API keys or secrets in frontend code, logs, or committed files.
+
+---
+
+# PHASE 16 — KEEP THE USER INTERFACE CLEAN
+
+The recommendation-engine improvements must not clutter VYBE's interface.
+
+Maintain the existing visual design.
+
+The radio screen should display only useful information, such as:
+
+- Radio station title.
+- Seed song and artist.
+- Recommended songs.
+- Album artwork.
+- Artist names.
+- Playback controls.
+- Queue controls.
+
+Use a concise heading such as:
+
+"Radio based on Husn"
+
+Do not display similarity percentages, algorithm explanations, debug information, or long recommendation descriptions in the normal player interface.
+
+Keep detailed diagnostics in development tools or logs.
+
+Maintain existing playback, search, queue, and responsive-design behavior.
+
+---
+
+# PHASE 17 — IMPLEMENTATION RULES
+
+Follow these rules throughout the task.
+
+1. Do not replace working functionality unnecessarily.
+2. Do not introduce fabricated metadata.
+3. Do not hard-code a list of songs as the main recommendation engine.
+4. Do not rely exclusively on artist matching.
+5. Do not rely exclusively on genre matching.
+6. Do not rely exclusively on title or text similarity.
+7. Do not append raw search results directly to the queue.
+8. Do not fill empty queue slots with random unrelated tracks.
+9. Do not silently fall back to a fixed playlist.
+10. Do not break the existing audio player.
+11. Do not remove existing features unrelated to this task.
+12. Do not install unnecessary packages.
+13. Do not introduce paid APIs without approval.
+14. Do not claim that an endpoint exists until verified.
+15. Do not claim that audio features are available until verified.
+16. Do not fabricate test results or benchmark scores.
+17. Do not stop after writing pseudocode.
+18. Do not leave the core implementation as TODO comments.
+19. Follow the existing project's language, framework, naming conventions, and architecture.
+20. If a necessary capability is unavailable, implement the best supported fallback and clearly document its limitations.
+
+Make meaningful code changes, not just documentation changes.
+
+---
+
+# PHASE 18 — REQUIRED COMPLETION REPORT
+
+After implementation, run the project's relevant checks.
+
+Depending on the available scripts, run:
+- Unit tests.
+- Recommendation-engine tests.
+- Type checking.
+- Linting.
+- Production build.
+- Relevant integration tests.
+
+Do not claim a check passed if it was not actually run.
+
+Provide a concise report containing:
+
+1. Root cause of the irrelevant recommendations.
+2. Files modified.
+3. Recommendation sources used.
+4. Actual metadata available from those sources.
+5. New similarity and ranking logic.
+6. Duplicate-prevention changes.
+7. Queue-refill and autoplay fixes.
+8. Fallback behavior.
+9. Tests added.
+10. Tests executed and their actual results.
+11. Remaining limitations.
+12. Any external API or service that would be needed for better recommendations.
+
+Distinguish implemented features from future suggestions.
+
+If the provider does not expose real audio features or related-track data, say so clearly.
+
+Do not pretend that the engine performs audio analysis when it only uses text metadata.
+
+## FINAL OBJECTIVE
+
+When a user selects any song and starts its radio, VYBE should produce a coherent stream of genuinely related music.
+
+The system should prioritize musical similarity, maintain mood and stylistic continuity, discover relevant new artists, avoid repetition, preserve the selected seed as its relevance anchor, and adapt to user feedback when available.
+
+The objective is not to make the queue look full.
+
+The objective is to make the next song feel like a sensible and enjoyable choice.
+
+Inspect the project now, identify the actual root causes, implement the improvements, run the tests, and report the verified results.

@@ -1,0 +1,1283 @@
+# MASTER ENGINEERING BRIEF — NATIVE ANDROID MUSIC PLAYER WITH LIQUID GLASS UI
+
+## 0. YOUR ROLE
+
+Act as a senior Android engineer, staff-level mobile architect, UI/UX designer, audio-engineering specialist, test engineer, and release engineer.
+
+You are responsible for implementing a real, production-oriented Android music application, not merely producing a concept, a static design, or a tutorial.
+
+Work directly inside the existing project directory. Inspect the repository, determine what is already implemented, make a concrete plan, implement the application in small verified stages, and leave the repository in a buildable state.
+
+Do not simply explain how I could build the application. Build it.
+
+Do not claim that a feature works until you have implemented and tested it. Do not claim that the APK was generated unless you have verified the output file.
+
+When you encounter a problem, investigate it, identify its root cause, fix it, and run the relevant verification again.
+
+## 1. PROJECT OBJECTIVE
+
+Create an Android music player inspired by the functional breadth of OpenTune and the polished listening experience of premium music players.
+
+The application should combine:
+
+- Native Android performance.
+- A premium dark interface.
+- A sophisticated translucent glass-style player.
+- A real, persistent audio engine.
+- Online music discovery from legally usable providers.
+- Local music playback.
+- Search, playlists, favourites, history, queue management and playback controls.
+- Background playback and Android media notifications.
+- An architecture that can later support optional accounts and cloud-synchronised playlists.
+- A completely free development workflow wherever technically and legally feasible.
+
+The app must be useful even if one external music provider becomes unavailable.
+
+### Product identity
+
+Use the temporary internal name `AuraGlass` until the final application name is configured.
+
+Create an original visual identity. Do not copy OpenTune's exact logo, screenshots, proprietary graphics, branding or source code without reviewing the relevant licence and satisfying its conditions.
+
+Use other music applications as functional and visual references, not as a reason to create a counterfeit application.
+
+The final experience should feel coherent, deliberate, premium, modern and recognisably its own product.
+
+## 2. NON-NEGOTIABLE TECHNICAL DIRECTION
+
+Build a native Android application.
+
+Preferred stack:
+
+- Kotlin.
+- Jetpack Compose.
+- Material 3.
+- AndroidX Media3 ExoPlayer.
+- AndroidX Media3 MediaSession.
+- Kotlin Coroutines and Flow.
+- Room for local persistent structured data.
+- DataStore for application settings.
+- Ktor or Retrofit/OkHttp for network requests.
+- Kotlinx Serialization for JSON.
+- Coil for remote artwork.
+- Hilt only if its dependency-injection overhead is justified.
+- Gradle Kotlin DSL.
+- JUnit and Android testing tools.
+
+Use stable, mutually compatible library versions that work with the installed Android Gradle Plugin, Kotlin plugin, JDK and Android SDK.
+
+Use the current official Android documentation and release notes to verify version compatibility before changing dependencies.
+
+Prefer stable releases over experimental alpha or snapshot versions.
+
+Do not introduce React Native, Expo, a WebView-based interface, Electron, a separate web frontend or a Python backend unless a specific, demonstrated requirement makes that necessary. This is a native Android project.
+
+Use the project's existing package name, signing configuration, SDK setup and build conventions wherever possible.
+
+Do not upgrade every dependency merely because a newer version exists.
+
+## 3. FIRST ACTION: INSPECT THE EXISTING PROJECT
+
+Before editing files:
+
+1. Print the working directory.
+2. Inspect the complete project tree, excluding generated and irrelevant directories.
+3. Read `settings.gradle.kts`, root and app Gradle files, version catalog, manifest, existing source files, resources, tests and README.
+4. Identify the application ID, namespace, minimum SDK, target SDK, JDK requirement, Kotlin version and Android Gradle Plugin version.
+5. Determine whether this is an existing Android application, an empty Android project, a web project or a different type of project.
+6. Identify existing features and preserve useful implementation.
+7. Check Git status before making changes.
+8. Check whether Gradle and the required Android SDK components are installed.
+9. Run an initial build or tests when the current environment allows it.
+10. Record the current state and the initial failures.
+
+If the directory is empty, create the native Android project.
+
+If it contains an existing project, adapt the implementation to it. Never overwrite an entire project merely to simplify the task.
+
+If the project is actually a web or Expo application, do not silently replace it. Explain the architectural mismatch, preserve the existing project, and create the native Android project in a clearly separated directory if necessary.
+
+Do not delete user data, source files, keystores, environment files or uncommitted work.
+
+Create a short `IMPLEMENTATION_PLAN.md` and a `TASKS.md` containing milestones, acceptance criteria, known risks and verification commands.
+
+After inspection, begin implementation immediately. Do not stop after producing the plan.
+
+## 4. RESEARCH AND REFERENCE RULES
+
+Use these references to understand expected capabilities:
+
+- OpenTune Android reference: https://github.com/Erorr40/OpenTune
+- OpenTune feature listing: https://f-droid.org/en/packages/com.Arturo254.opentune/
+- Android Jetpack Compose: https://developer.android.com/compose
+- Android Media3: https://developer.android.com/media/media3
+- Audius API: https://docs.audius.co/api/
+- Jamendo API: https://developer.jamendo.com/v3.0/docs
+
+The reference apps demonstrate features such as search, background playback, queue management, a personal library, dynamic theming and lyrics. Their individual implementations, licences and dependencies may differ.
+
+Inspect available reference material and screenshots where useful, but do not waste the project budget attempting to reproduce every feature before the essential player works.
+
+The primary objective is a working music player with a visually exceptional interface.
+
+## 5. MUSIC SOURCES AND COPYRIGHT COMPLIANCE
+
+A free API is not necessarily an unrestricted streaming licence.
+
+Never assume that a track appearing in a search result can legally be streamed, downloaded, cached or redistributed by this application.
+
+### 5.1 Provider abstraction
+
+Implement a provider-independent interface resembling:
+
+- `searchTracks(query, page, pageSize)`
+- `getTrendingTracks(page, pageSize)`
+- `getTrackDetails(trackId)`
+- `resolvePlayback(track)`
+- `getArtistDetails(artistId)`
+- `getAlbumDetails(albumId)`
+
+Use proper Kotlin types, sealed results and coroutine-based networking.
+
+Do not scatter provider-specific URL construction throughout Compose screens.
+
+Define a normalized `Track` model containing:
+
+- Provider identifier.
+- Provider-specific track ID.
+- Title.
+- Artist.
+- Album.
+- Artwork URL, if available.
+- Duration, if known.
+- Explicit-content status, if provided.
+- Stream availability.
+- Source page or permalink.
+- Licence information when available.
+- Attribution requirements when applicable.
+- Track origin.
+- Whether local playback, online playback, offline use or external opening is permitted.
+
+Do not fabricate metadata or assume missing licence fields mean unrestricted use.
+
+### 5.2 Audius
+
+Use the official Audius API as the first online provider.
+
+Verify current endpoint paths, response envelopes, authentication requirements, rate limits, track IDs and stream URL behaviour against the current documentation.
+
+Implement search, trending discovery, track details and playback URL resolution.
+
+Treat every response as untrusted and potentially incomplete.
+
+Use a configurable base URL if the official documentation requires a different host or a service discovery mechanism.
+
+If the API requires an application identifier, token or header, follow the current official instructions. Do not hard-code credentials or invent undocumented endpoints.
+
+Handle API errors, empty responses, rate limits, malformed JSON, timeouts, DNS failures and unavailable tracks.
+
+### 5.3 Jamendo
+
+Implement Jamendo only after verifying that its current API terms permit the intended application use.
+
+Register a legitimate client ID and load it through appropriate configuration.
+
+Validate the licence and attribution requirements of individual tracks before making them playable.
+
+Do not treat non-commercial API access as permission to monetise the app.
+
+If the current terms do not permit the intended distribution, disable the integration cleanly rather than bypassing restrictions.
+
+### 5.4 Commercial music
+
+The catalogue may include commercial songs only when a provider or rightsholder authorises the actual playback and distribution model.
+
+Do not scrape YouTube Music, extract audio from YouTube videos, strip video from a restricted player, bypass DRM, evade authentication, spoof access controls or use undocumented endpoints to circumvent provider restrictions.
+
+Do not use Spotify previews as if they were full-length tracks.
+
+Do not use random third-party MP3 links, unauthorised download sites or copied media URLs.
+
+For a commercial song that cannot be played through an authorised source, offer a clearly labelled external-source action when a legitimate destination is available.
+
+Do not falsely claim that popular Bollywood, Punjabi or international hits are available for unrestricted streaming.
+
+### 5.5 Provider failures
+
+The entire app must not crash when an online provider fails.
+
+Show an informative, dismissible error state and a retry action.
+
+Keep local music and local playlists available when online services are offline.
+
+Maintain the separation between discovery metadata and playable media.
+
+## 6. PRODUCT EXPERIENCE
+
+Build the following screens and workflows.
+
+### 6.1 First launch
+
+- Display an elegant original splash screen.
+- Use a restrained animation rather than a long artificial loading delay.
+- Initialise local storage.
+- Initialise the audio service safely.
+- Load cached metadata when available.
+- Request permissions only when a feature actually requires them.
+- Display a useful first-run state even without network access.
+- Explain how the user can import local music.
+- Do not force the user to sign in.
+
+### 6.2 Home / Discover
+
+Build a polished, scrollable home screen with:
+
+- Greeting or concise application heading.
+- Search entry.
+- Recently played tracks.
+- Trending tracks when available.
+- Recommended tracks derived from available metadata and local listening history.
+- Genre and mood shortcuts where data exists.
+- Artist and album sections.
+- Local music section.
+- Empty and offline states.
+- A persistent mini-player above the bottom navigation.
+
+Do not invent a catalogue to make the home screen look populated.
+
+If a provider returns no data, show an attractive empty state or use bundled, clearly labelled demo content only in development builds.
+
+### 6.3 Search
+
+Support:
+
+- Song-title search.
+- Artist search.
+- Album search where supported.
+- Debounced input.
+- Loading indicators.
+- Empty results.
+- Retry.
+- Pagination or incremental loading.
+- Keyboard dismissal.
+- Clearing the search field.
+- Preserving recent searches locally.
+- A provider/source label when multiple catalogues are used.
+
+Do not launch one network request for every keystroke.
+
+Cancel stale requests where possible. A slow response from an earlier query must not overwrite the latest results.
+
+Do not issue unbounded parallel requests to external APIs.
+
+### 6.4 Now Playing screen
+
+This is the primary visual feature of the entire application.
+
+It must look like a carefully art-directed premium music player, not a default Material 3 template with a blur applied to it.
+
+Required components:
+
+- Full-screen dark background.
+- Album-art-derived ambient background colour.
+- Large artwork with correct aspect ratio.
+- Dynamic glass panels.
+- Song title and artist.
+- Favourite action.
+- Queue action.
+- Lyrics action only when supported.
+- Seek bar with current time and duration.
+- Previous, play/pause and next.
+- Shuffle.
+- Repeat modes.
+- Playback-speed controls only where technically supported and appropriate.
+- Output-device affordance only if implemented.
+- Clear loading, buffering, error and unavailable-track states.
+- Animated transitions when changing tracks.
+- Accessible controls.
+- Proper handling of gesture navigation and system insets.
+
+The player must display real playback state. A decorative play button that does not control the audio engine is a failure.
+
+### 6.5 Queue
+
+Implement a real queue with:
+
+- Current track.
+- Upcoming tracks.
+- Reordering.
+- Removing items.
+- Clear queue.
+- Play next.
+- Add to queue.
+- Duplicate-track handling.
+- Current-track highlighting.
+- Automatic next-track behaviour.
+- Repeat-one.
+- Repeat-all.
+- Shuffle.
+- Queue restoration when appropriate.
+
+Queue operations must update the actual Media3 player and its UI state consistently.
+
+Never maintain two competing sources of truth for the current track.
+
+### 6.6 Library
+
+Provide:
+
+- Liked songs.
+- Local songs.
+- Recently played.
+- Albums.
+- Artists.
+- User-created playlists.
+- Playlist details.
+- Sorting.
+- Filtering.
+- Empty states.
+- Persistent local favourites.
+- Persistent playback history.
+
+The app must not lose the local library on an ordinary process restart or app update.
+
+### 6.7 Settings
+
+Include:
+
+- Theme: dark, light and system.
+- Glass intensity.
+- Artwork background effects.
+- Animation intensity.
+- Reduce-motion option.
+- Audio crossfade setting only when properly implemented.
+- Audio normalisation only when properly implemented.
+- Playback behaviour.
+- Local music scanning.
+- Cache management.
+- Privacy information.
+- Open-source licences.
+- App version.
+- Diagnostics export without private secrets.
+
+Do not expose nonfunctional toggles.
+
+If a setting has not been implemented, omit it or clearly mark it as planned in development builds.
+
+## 7. VISUAL DESIGN SYSTEM — LIQUID GLASS
+
+The visual quality is a release requirement.
+
+Build an original design language inspired by translucent glass, dark premium music players, soft reflections and album-art-driven ambient lighting.
+
+### 7.1 Visual direction
+
+Use:
+
+- Near-black and deep graphite backgrounds.
+- Translucent charcoal surfaces.
+- Fine white borders with low opacity.
+- Restrained specular highlights.
+- Soft ambient colour derived from the artwork.
+- Subtle shadows and depth.
+- Smooth rounded geometry.
+- Large, clear typography.
+- Consistent icon sizes.
+- Carefully controlled negative space.
+- High-quality artwork.
+- Smooth but restrained motion.
+
+Do not use random neon gradients, excessive glow, excessive blur, large numbers of floating particles, or glass cards on every element.
+
+The result should be sophisticated, calm and immersive.
+
+### 7.2 Glass component specification
+
+Create reusable components such as:
+
+- `GlassSurface`
+- `GlassCard`
+- `GlassIconButton`
+- `GlassSlider`
+- `GlassMiniPlayer`
+- `GlassNowPlayingPanel`
+- `GlassBottomBar`
+- `GlassSheet`
+- `ArtworkBackdrop`
+- `AmbientGlow`
+
+Each component must support configurable shape, border, fill opacity, elevation and accessibility.
+
+Use a coherent radius system, for example:
+
+- Small controls: 14–18 dp.
+- Standard cards: 20–26 dp.
+- Main player panels: 28–36 dp.
+- Artwork: responsive corner radius appropriate to the layout.
+
+Treat these as initial design tokens, not arbitrary per-component values.
+
+### 7.3 Realistic glass implementation
+
+Do not confuse transparency with blur.
+
+Where the Android version and available Compose APIs permit it, use a real background blur or a properly designed translucent overlay.
+
+If true backdrop blur is not available or is too expensive, use a deliberate fallback consisting of:
+
+- A translucent surface.
+- A fine border.
+- A subtle top-edge highlight.
+- Soft shadow.
+- Background tint.
+- Low-opacity gradient.
+- Carefully controlled artwork blur behind the component.
+
+Do not blur the text, icons or controls themselves.
+
+The text and buttons must remain sharp.
+
+Never apply an expensive blur to the entire continuously scrolling screen if a blurred artwork layer can produce the same visual result.
+
+Prefer blurring a downsampled artwork image once and reusing the result.
+
+Avoid repeated full-resolution blur operations during every animation frame.
+
+### 7.4 Artwork-driven background
+
+When the current track changes:
+
+1. Load the new artwork asynchronously.
+2. Extract or approximate a small colour palette.
+3. Produce a soft ambient backdrop.
+4. Crossfade from the previous artwork and colour to the new ones.
+5. Keep foreground controls readable.
+6. Use a safe fallback for missing artwork.
+
+Do not repeatedly extract colours during recomposition.
+
+Do not allow a slow artwork request for a previous track to overwrite the current track's backdrop.
+
+Use stable state keys and cancellation.
+
+### 7.5 Glass Now Playing layout
+
+On a typical Android phone, design the player around these visual layers:
+
+Layer 1: deep dark base background.
+
+Layer 2: enlarged, heavily softened artwork or a derived ambient colour field.
+
+Layer 3: subtle vignette to keep the centre and controls readable.
+
+Layer 4: top glass toolbar with Back, Queue and More.
+
+Layer 5: large, sharp album artwork.
+
+Layer 6: title, artist and favourite controls.
+
+Layer 7: thin, precise progress slider and timestamps.
+
+Layer 8: primary playback controls with a visually dominant play/pause button.
+
+Layer 9: optional glass action row for lyrics, queue and other genuinely available features.
+
+Use responsive spacing rather than hard-coded vertical coordinates.
+
+On short screens, allow content to scroll without clipping the primary controls.
+
+Do not place controls under the navigation gesture area.
+
+### 7.6 Animation specification
+
+Implement motion using Compose animation APIs:
+
+- Artwork crossfade on track changes.
+- Mini-player expansion into Now Playing.
+- Glass sheet enter/exit transitions.
+- Play/pause icon morph or crossfade.
+- Small scale feedback on button presses.
+- Smooth queue reorder animation.
+- Subtle artwork movement, if it remains inexpensive.
+- Progress animation that follows actual player state.
+- Ambient colour transitions.
+
+Animations must never delay playback commands.
+
+Do not use arbitrary long animations before responding to taps.
+
+Use spring-based motion where appropriate and short transitions for control feedback.
+
+Support reduced-motion settings.
+
+Avoid animations that continuously invalidate the entire screen when nothing meaningful changes.
+
+### 7.7 Performance rules for glass effects
+
+The app must remain usable on mid-range and low-memory Android phones.
+
+- Never render a huge number of independent blur layers.
+- Avoid unbounded bitmap allocations.
+- Use appropriate image dimensions for the display size.
+- Cancel obsolete image and network requests.
+- Reuse artwork and colour results.
+- Avoid collecting rapidly changing playback state in unrelated composables.
+- Avoid running expensive image processing on the main thread.
+- Avoid unnecessary recompositions.
+- Do not use a continuous infinite animation on every card.
+- Avoid rebuilding the entire navigation graph when the current track changes.
+- Measure frame performance before claiming the UI is smooth.
+
+If an effect causes dropped frames, simplify that effect without destroying the overall visual design.
+
+## 8. NATIVE AUDIO ENGINE
+
+Use AndroidX Media3 ExoPlayer as the playback engine.
+
+Do not implement the player as a custom timer pretending to track audio progress.
+
+Create a dedicated playback service using the supported Media3 architecture and MediaSession.
+
+Follow current Android documentation for the foreground media-playback service, notification integration, audio focus and media-session lifecycle.
+
+### Required playback features
+
+- Play.
+- Pause.
+- Seek.
+- Previous.
+- Next.
+- Shuffle.
+- Repeat.
+- Queue.
+- Duration.
+- Actual playback position.
+- Buffering status.
+- Playback errors.
+- Track completion.
+- Audio focus handling.
+- Headphone disconnection handling.
+- Bluetooth media controls.
+- Notification controls.
+- Lock-screen metadata.
+- Background playback.
+- Recovery after activity recreation.
+- Correct resource release.
+
+The UI should observe a shared playback state from the playback service.
+
+Do not create a new ExoPlayer every time a screen recomposes or opens.
+
+Do not release the player when the user navigates from Home to Now Playing.
+
+Do not accidentally stop playback when the activity enters the background.
+
+Use the appropriate Media3 player/service/controller architecture, with clear ownership and lifecycle rules.
+
+### Android background playback
+
+Verify the current Android SDK rules for foreground services, service types, notification permissions and media sessions.
+
+Declare only the permissions required by the actual implementation.
+
+Handle Android 13 and later notification behaviour and current target-SDK requirements.
+
+Do not rely on a permanent CPU wake lock as a substitute for a correct media service.
+
+Test background playback with the screen off, after switching apps, after locking the device and with Bluetooth headphones.
+
+Also test phone calls, audio focus loss, headphone removal and network disconnection.
+
+### Audio errors
+
+Handle:
+
+- Unsupported formats.
+- HTTP 401/403.
+- HTTP 404.
+- Expired stream URLs.
+- HTTP 429.
+- HTTP 5xx.
+- Connection timeout.
+- DNS failure.
+- Empty response.
+- Interrupted streams.
+- Invalid content type.
+- Unsupported range requests.
+- Malformed media.
+- Provider outage.
+
+Provide useful messages and recovery actions.
+
+Do not endlessly retry a permanently forbidden or missing track.
+
+Retry transient failures with bounded exponential backoff and jitter.
+
+Do not retry indefinitely.
+
+## 9. LOCAL MUSIC
+
+Local music is an important independent playback source.
+
+Use Android's MediaStore for discovering indexed audio and the Storage Access Framework when the user explicitly selects files or folders.
+
+Request the minimum permissions required by the Android version and chosen access mechanism.
+
+Do not request broad storage access without a demonstrated requirement.
+
+Implement:
+
+- Scan and refresh.
+- Song list.
+- Artist grouping.
+- Album grouping.
+- Duration and metadata.
+- Artwork.
+- Local playlists.
+- Sort by title, artist and duration.
+- Search.
+- Duplicate detection.
+- Missing-file handling.
+- Permission-denied states.
+- Empty-library onboarding.
+
+Do not read arbitrary directories without permission.
+
+Do not silently copy a user's music into application storage.
+
+Do not delete local media when clearing an app cache.
+
+Local files must continue working if all online providers fail.
+
+## 10. DATABASE AND DATA MODELS
+
+Use Room for durable local data.
+
+Create sensible entities and DAOs for:
+
+- Track metadata cache.
+- Favourites.
+- Playlists.
+- Playlist tracks.
+- Playback history.
+- User settings if not better represented in DataStore.
+- Cached provider metadata.
+
+Keep online provider IDs distinct from local media IDs.
+
+Use stable primary keys and explicit relationships.
+
+Do not use a song title as the unique identity of a track.
+
+Two providers may contain different recordings with the same title.
+
+Avoid blocking the main thread with database operations.
+
+Use transactions for operations that modify a playlist and its track order.
+
+Use migrations for schema changes.
+
+Never solve a database migration problem by deleting the user's database.
+
+Include migration tests for important schema changes.
+
+## 11. OPTIONAL CLOUD FEATURES — LATER PHASE
+
+The initial release must work without an account.
+
+Design interfaces that allow cloud synchronisation to be added later.
+
+Potential phase-two backend: Supabase.
+
+If implemented in a future milestone:
+
+- Use Supabase Auth.
+- Store playlists and preferences in PostgreSQL.
+- Enforce Row Level Security.
+- Never ship a service-role key in the APK.
+- Keep cloud playlists distinct from local playlists until synchronisation rules are defined.
+- Handle offline edits and sync conflicts explicitly.
+- Do not silently overwrite newer data.
+- Allow sign-out without deleting local music.
+- Explain what is uploaded and why.
+- Provide account deletion where required.
+
+Do not add a fake login screen merely to make the app look complete.
+
+Do not introduce a backend server unless a concrete feature needs one.
+
+## 12. LYRICS, DOWNLOADS AND OTHER ADVANCED FEATURES
+
+These features must be implemented only after core playback is stable.
+
+### Lyrics
+
+Use a lawful, documented source.
+
+Support timestamped lyrics only when available and permitted.
+
+Synchronise lyric timestamps with the actual player position.
+
+Provide a clean unavailable state.
+
+Do not scrape lyrics or copy restricted lyrics without permission.
+
+### Offline playback
+
+Distinguish between:
+
+1. Local files already owned by the user.
+2. Provider-authorised offline downloads.
+3. Temporary technical caches.
+
+Do not implement arbitrary downloading of online streaming URLs.
+
+Do not expose a Download button for a track unless the source explicitly permits it.
+
+For authorised downloads, implement:
+
+- Progress.
+- Cancellation.
+- Retry.
+- Integrity checks.
+- Storage limits.
+- Duplicate detection.
+- Metadata persistence.
+- Proper deletion.
+- Offline availability state.
+
+### Equalizer and audio effects
+
+Do not display a fake equalizer.
+
+Use supported Android audio-effect APIs and verify device compatibility before exposing controls.
+
+Release effects correctly.
+
+Do not promise lossless audio, universal equalizer support or audio normalisation without actual implementation and tests.
+
+### Android Auto
+
+Treat Android Auto as a separate milestone. Implement it only after the basic MediaSession and browsing architecture is stable and the required Android media app guidelines are understood.
+
+## 13. ARCHITECTURE AND CODE QUALITY
+
+Use a maintainable package structure such as:
+
+app/
+  core/
+    model/
+    network/
+    database/
+    designsystem/
+    util/
+  data/
+    provider/
+    repository/
+    local/
+  domain/
+    model/
+    repository/
+    usecase/
+  playback/
+    service/
+    controller/
+    queue/
+    state/
+  feature/
+    home/
+    search/
+    player/
+    queue/
+    library/
+    playlist/
+    settings/
+  navigation/
+  di/
+
+Adapt this to the project rather than creating unnecessary abstraction layers.
+
+Keep composables focused on rendering and interaction.
+
+Keep business logic outside UI functions.
+
+Use immutable UI state.
+
+Use sealed classes or structured result types for loading, success, empty and failure states.
+
+Use structured logging and avoid logging credentials, tokens, private URLs or sensitive user data.
+
+Do not swallow exceptions with empty catch blocks.
+
+Do not scatter magic numbers and raw strings throughout the app.
+
+Use resource strings for user-visible text.
+
+Use stable keys for lazy lists.
+
+Do not put large JSON payloads or network operations in composables.
+
+Do not use `GlobalScope`.
+
+Do not introduce circular dependencies.
+
+Do not create one enormous Kotlin file containing the entire application.
+
+## 14. FAILURE PREVENTION — READ CAREFULLY
+
+The following are unacceptable failure patterns.
+
+### Failure A: A beautiful mockup with no working functionality
+
+Every visible button must have a real action or be intentionally disabled with an explanation.
+
+Search must contact a real provider.
+
+Play must play a real supported stream or local file.
+
+Pause must pause actual audio.
+
+The seek bar must change the real playback position.
+
+Favourites must persist.
+
+Playlists must contain actual track identities.
+
+Queue controls must affect playback.
+
+Settings must affect the relevant feature.
+
+### Failure B: Wrong project type
+
+Do not generate a web page and claim it is a native Android application.
+
+The final output must be a real Android project that can produce an APK.
+
+### Failure C: Dependency version conflicts
+
+Before changing library versions:
+
+1. Inspect the version catalog.
+2. Inspect the Gradle plugin versions.
+3. Check official compatibility requirements.
+4. Make the smallest necessary change.
+5. Run Gradle sync/build.
+6. Fix the actual dependency conflict rather than randomly changing multiple versions.
+
+Do not invent dependency coordinates.
+
+### Failure D: Compose API errors
+
+Check current API signatures.
+
+Do not guess experimental APIs, imports or parameter names.
+
+If a proposed API is experimental, check whether its opt-in annotation is necessary and whether a stable alternative exists.
+
+Compile after introducing a new complex UI component.
+
+### Failure E: Android permission failures
+
+Check permissions against the actual SDK version.
+
+Do not request permissions on every launch.
+
+Handle denial and permanent denial.
+
+Use MediaStore and the Storage Access Framework correctly.
+
+Test on a real device.
+
+### Failure F: Background playback stops
+
+Verify the service, player ownership, MediaSession, notification and lifecycle.
+
+Do not try to fix this by keeping the activity alive indefinitely.
+
+### Failure G: Stream URLs do not work
+
+Do not assume every metadata URL is a media URL.
+
+Inspect actual HTTP status, content type, redirects and provider documentation.
+
+Use the provider's supported playback endpoint.
+
+If a source requires unsupported authentication or violates its terms, disable it and explain why.
+
+### Failure H: JSON response shape differs
+
+Validate the response schema.
+
+Handle nullable fields and unknown values.
+
+Add unit tests using representative fixtures.
+
+Do not assume every track has artwork, duration, artist information or a licence field.
+
+### Failure I: Stale search results
+
+Debounce queries, cancel obsolete requests, and ignore responses that no longer correspond to the active query.
+
+### Failure J: Player state becomes inconsistent
+
+Maintain a single authoritative playback engine.
+
+Derive UI state from the player/controller.
+
+Test queue changes while playback is active.
+
+### Failure K: Glass UI lags
+
+Measure before optimising blindly.
+
+Use a reusable artwork backdrop.
+
+Reduce blur resolution and layer count.
+
+Do expensive work off the main thread.
+
+Avoid per-frame bitmap generation and unnecessary recomposition.
+
+### Failure L: Data disappears
+
+Use persistent local storage.
+
+Test process recreation and ordinary app restarts.
+
+Never clear Room to work around a migration error.
+
+### Failure M: Endless automatic retries
+
+Use bounded retries, sensible timeouts, cancellation and an explicit retry action.
+
+Never create an uncontrolled request loop.
+
+### Failure N: Secret leakage
+
+Do not commit tokens, private keys, signing credentials, `.env` secrets or private configuration.
+
+Public API client identifiers are not equivalent to secret server credentials.
+
+### Failure O: The agent claims a build succeeded without evidence
+
+Always run the actual command and inspect the exit code.
+
+If a build fails, report the failure honestly and fix it where possible.
+
+If the environment cannot run Android builds, say so and distinguish source-level checks from a verified build.
+
+### Failure P: Destructive project edits
+
+Check Git status first.
+
+Make small changes.
+
+Use Git commits or a clear rollback point when appropriate.
+
+Do not delete working code merely because it is unfamiliar.
+
+### Failure Q: Unbounded feature creep
+
+Complete the essential listening experience before advanced features.
+
+Do not start cloud accounts, AI recommendations, equalizers, offline streaming and Android Auto simultaneously.
+
+## 15. TESTING REQUIREMENTS
+
+Write tests throughout development, not only at the end.
+
+### Unit tests
+
+Test:
+
+- Track identity.
+- Provider response mapping.
+- Missing metadata.
+- Queue ordering.
+- Shuffle.
+- Repeat-one and repeat-all.
+- Playlist operations.
+- Search debounce logic.
+- Retry policy.
+- Error mapping.
+- Local persistence.
+- Migration logic.
+- Permission-independent business logic.
+
+### UI tests
+
+Test:
+
+- Initial loading.
+- Empty home.
+- Search results.
+- No search results.
+- Opening Now Playing.
+- Play/pause state updates.
+- Queue screen.
+- Adding and removing favourites.
+- Creating a playlist.
+- Network error and retry.
+- Glass controls remain readable and accessible.
+
+### Device tests
+
+On a real Android phone, verify:
+
+1. Install and launch.
+2. Search.
+3. Play an actual supported online track.
+4. Play a local audio file.
+5. Pause and resume.
+6. Seek.
+7. Next and previous.
+8. Queue management.
+9. Screen lock.
+10. Background playback.
+11. Notification controls.
+12. Bluetooth/headphone disconnection.
+13. Network loss.
+14. App process recreation.
+15. Restart and restore the local library.
+16. Battery and thermal behaviour.
+17. Reduced-motion setting.
+18. Small-screen layout.
+
+Use mock providers for automated tests. Never make the entire test suite dependent on a live third-party API.
+
+Do not treat a successful HTTP response as proof that playback works.
+
+## 16. BUILD AND VERIFICATION WORKFLOW
+
+After each substantial implementation milestone:
+
+1. Inspect the changed files.
+2. Run formatting or lint checks that are configured in the project.
+3. Compile the affected source.
+4. Run relevant unit tests.
+5. Run the full build at sensible milestones.
+6. Inspect errors and warnings.
+7. Fix failures before moving on.
+
+For Windows, use the project's Gradle wrapper:
+
+`.\gradlew.bat assembleDebug`
+
+Run unit tests:
+
+`.\gradlew.bat testDebugUnitTest`
+
+Run Android lint:
+
+`.\gradlew.bat lintDebug`
+
+Use the actual task names available in the project. Do not assume a task exists if the plugin configuration differs.
+
+If the first build fails:
+
+- Read the first meaningful compiler or configuration error.
+- Trace it to the actual source.
+- Fix that root cause.
+- Rerun the same failing command.
+- Then run the broader verification.
+
+Do not repeatedly run identical failing commands without changing anything.
+
+Do not disable tests, lint or compiler checks simply to obtain a green result.
+
+Do not claim that the app was tested on a physical device unless it was.
+
+## 17. APK DELIVERY
+
+The goal is a debug APK that I can install on my Android phone.
+
+When the project builds successfully:
+
+1. Build the debug APK.
+2. Verify the Gradle exit code.
+3. Confirm that the expected APK exists.
+4. Report the exact relative and absolute file paths.
+5. Record the build variant and whether it was signed.
+6. Explain how to copy the APK to the phone.
+7. Include known limitations and a concise test checklist.
+
+The usual output location is:
+
+`app/build/outputs/apk/debug/app-debug.apk`
+
+Do not assume this path without checking the project output.
+
+Do not expose a signing key or store credentials in the repository.
+
+A debug APK is for testing, not a production release.
+
+## 18. GIT AND DOCUMENTATION
+
+Maintain a clean repository.
+
+Create or update:
+
+- `README.md`
+- `IMPLEMENTATION_PLAN.md`
+- `TASKS.md`
+- `ARCHITECTURE.md`
+- `docs/MUSIC_SOURCES.md`
+- `docs/TROUBLESHOOTING.md`
+- `docs/BUILDING.md`
+
+Document:
+
+- Installation requirements.
+- Build commands.
+- Music provider setup.
+- API configuration.
+- Current free-tier assumptions.
+- Licence and attribution rules.
+- Known limitations.
+- Troubleshooting.
+- Test commands.
+
+Do not claim unlimited free access.
+
+Do not place private credentials in documentation.
+
+Do not commit generated build directories, local databases, API secrets or personal files.
+
+Keep any applicable open-source dependency licences and attributions.
+
+## 19. IMPLEMENTATION MILESTONES
+
+Follow this order.
+
+### Milestone 1 — Project foundation
+
+Inspect the project, establish a buildable native application, configure Compose and navigation, define design tokens and add initial tests.
+
+Acceptance criteria: the project builds and launches with a polished original shell.
+
+### Milestone 2 — Liquid glass design system
+
+Implement reusable glass surfaces, buttons, artwork backdrop, mini-player and Now Playing screen.
+
+Acceptance criteria: the main screen is visually polished, responsive and readable, with no expensive unbounded effects.
+
+### Milestone 3 — Real playback engine
+
+Implement Media3, MediaSession, playback service, current-track state, queue, progress, notification and background playback.
+
+Acceptance criteria: real supported audio plays and controls remain synchronised.
+
+### Milestone 4 — Local music
+
+Implement MediaStore discovery, permission handling, local playback, library and persistence.
+
+Acceptance criteria: local music works independently of online services.
+
+### Milestone 5 — Online discovery
+
+Implement Audius using its verified API, search, trending results, track mapping and supported streaming.
+
+Acceptance criteria: search returns real results and selected supported tracks play.
+
+### Milestone 6 — Library and reliability
+
+Implement favourites, history, playlists, queue persistence where appropriate, retries, error states and offline behaviour.
+
+Acceptance criteria: core workflows survive ordinary restarts and provider failures.
+
+### Milestone 7 — Secondary provider
+
+Integrate Jamendo only if current terms and licensing support the intended use.
+
+Acceptance criteria: provider failure does not affect other sources and licence restrictions are respected.
+
+### Milestone 8 — Polish and performance
+
+Complete animations, accessibility, reduced motion, responsive layouts, image caching, performance testing and visual refinements.
+
+Acceptance criteria: no known blocking defects in the core listening experience.
+
+### Milestone 9 — Verification and APK
+
+Run tests, lint and build; inspect the APK; update documentation; provide a factual status report.
+
+Acceptance criteria: the installable artifact exists and the build result is verified.
+
+Do not wait until every advanced feature is finished before producing a buildable milestone.
+
+## 20. WORKING STYLE
+
+Work autonomously within the project, but use engineering judgement.
+
+At the beginning, provide a concise summary of the detected environment and the plan.
+
+Then proceed with implementation.
+
+Before major architectural changes, inspect existing code and explain the decision in the project documentation.
+
+Use small, reversible changes.
+
+Run tests frequently.
+
+When a tool or dependency is unavailable, look for a compatible installed alternative instead of repeatedly trying the same failed operation.
+
+If a requirement is blocked by a provider's terms, unavailable credentials, an API outage or a missing SDK, explain the precise blocker and implement the independent parts of the application.
+
+Do not replace missing functionality with fake data in production builds.
+
+Do not ask me to approve every ordinary implementation detail. Make sensible engineering decisions and document them.
+
+Ask me a question only when a genuinely essential choice cannot be determined from the project or the stated requirements.
+
+Never claim completion based solely on generated code.
+
+## 21. FINAL ACCEPTANCE CHECKLIST
+
+The project is not complete until the following are verified or explicitly identified as blocked:
+
+- [ ] Native Android Kotlin/Compose project.
+- [ ] Original dark glass visual identity.
+- [ ] Reusable glass components.
+- [ ] Responsive Now Playing screen.
+- [ ] Real Media3 playback.
+- [ ] Real playback progress and seeking.
+- [ ] Queue and next-track behaviour.
+- [ ] Background playback architecture.
+- [ ] Media notification and lock-screen controls.
+- [ ] Local music playback.
+- [ ] Online provider adapter.
+- [ ] Search and trending discovery.
+- [ ] Local favourites.
+- [ ] Persistent playlists.
+- [ ] Network and playback error states.
+- [ ] Provider and licensing documentation.
+- [ ] Automated tests for critical logic.
+- [ ] Successful build, if the environment supports it.
+- [ ] Verified debug APK, if the environment supports it.
+- [ ] No embedded secrets.
+- [ ] No destructive changes to unrelated user work.
+- [ ] Honest final report.
+
+## 22. YOUR FIRST TASK NOW
+
+Start by inspecting the actual current directory, available tools, installed JDK, Android SDK, Gradle wrapper and project structure.
+
+Do not assume the environment is correctly configured.
+
+Identify the project's actual state, write the implementation plan, and then begin Milestone 1.
+
+Continue through the milestones in order, testing each stage and fixing failures.
+
+Your priority is a real, stable, installable Android music player with a premium liquid-glass Now Playing experience—not a static mockup, not a generic starter template and not a list of instructions that leaves all implementation to me.
+
+At the end of each work session, report:
+
+1. What you implemented.
+2. Files created or modified.
+3. Commands actually run.
+4. Tests and builds that passed.
+5. Failures that remain.
+6. The exact next milestone.
+7. The location of any verified APK.
+
+Begin now.

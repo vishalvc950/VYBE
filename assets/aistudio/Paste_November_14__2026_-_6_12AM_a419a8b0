@@ -1,0 +1,893 @@
+# VYBE — MASTER APP IMPROVEMENT & PRODUCTION-QUALITY REFINEMENT
+
+Act as a senior Android engineer, music-streaming systems engineer, UI/UX designer, and QA engineer.
+
+We already have an existing Android music application named VYBE. Your task is to inspect the current implementation, identify its bugs and design problems, and improve the existing application into a polished, functional, modern music player.
+
+This is an existing project. Do not rebuild it from scratch unnecessarily. Do not discard working features, change the application identity, replace working integrations with mock data, or remove existing functionality without a technical reason.
+
+The priorities are:
+
+1. Fix repeated songs and incorrect automatic playback.
+2. Implement reliable, predictable playback and queue management.
+3. Integrate synchronized lyrics using a free lyrics API.
+4. Redesign the Home screen to resemble the content organization of modern music apps.
+5. Remove unnecessary text and repetitive information.
+6. Build useful music-player settings.
+7. Add missing essential music-player features.
+8. Verify that the changes actually work.
+
+IMPORTANT: Inspect the existing project and its actual source code before making changes. Determine whether this is a Kotlin/Jetpack Compose Android app or another architecture. Adapt every implementation to the actual project rather than assuming particular files, libraries, or functions exist.
+
+Do not stop after producing a plan. Implement the changes, build the application where possible, run appropriate tests, and fix any errors introduced by your changes.
+
+---
+
+# PART 1 — FIX THE PLAYBACK ENGINE
+
+## Current bugs
+
+The existing application has several problems:
+
+- The same songs appear repeatedly.
+- After a searched song finishes, the player sometimes starts a predefined playlist.
+- The player does not always continue with the expected next song.
+- Music discovery sections may display repetitive content.
+- Playback behavior is inconsistent with the user's expectations.
+
+Investigate the real cause in the existing source code before implementing a fix.
+
+Do not hide these bugs by simply changing the visible song names.
+
+## 1.1 Create one authoritative playback state
+
+Implement or repair a single authoritative playback controller.
+
+Depending on the existing architecture, use the appropriate state-management and player APIs.
+
+The playback state should represent:
+
+- Current track.
+- Current queue.
+- Current queue position.
+- Playback status.
+- Current playback position.
+- Duration when available.
+- Repeat mode.
+- Shuffle mode.
+- Whether the player is loading.
+- Whether playback has encountered an error.
+- Whether the current queue has ended.
+- The source from which the queue was created.
+
+Use real player state rather than maintaining multiple competing copies of the current track in different screens.
+
+The Home screen, full-screen player, mini-player, queue and notification must display consistent information.
+
+## 1.2 Correct behavior when playing a searched song
+
+When the user searches for a song and taps it:
+
+1. Start the selected song.
+2. Create a queue from a clearly defined source.
+3. Do not silently replace that queue with a predefined playlist.
+4. Do not automatically start an unrelated playlist when the selected song ends.
+5. Preserve the user's explicit playback choices.
+6. Keep the current track and queue synchronized across all screens.
+
+If the user selects a track from a search-results list, the app may use the remaining results as the playback queue if that is the chosen product behavior.
+
+If the user explicitly chooses a playlist, play that playlist in its intended order unless shuffle is enabled.
+
+If a single-track queue ends, stop playback or present an intentional next action. Do not secretly insert an unrelated playlist.
+
+If automatic radio or recommendations are implemented, make them an explicit, configurable feature. Never confuse automatic recommendations with the user's existing queue.
+
+## 1.3 Fix duplicate songs
+
+Investigate whether duplicates originate from:
+
+- Repeated API responses.
+- Pagination being appended more than once.
+- Multiple event listeners.
+- Repeated initialization of the player.
+- Queue items being inserted more than once.
+- Incorrect list keys.
+- Recomposition causing side effects.
+- Repeated playlist merging.
+- A hardcoded fallback playlist.
+- Incorrect track-identity comparisons.
+
+Implement a stable track-identity strategy.
+
+Use the provider's unique track ID wherever possible. Do not rely exclusively on track titles because different artists can release songs with identical titles.
+
+Prevent accidental duplicate insertion during pagination and queue construction.
+
+Do not automatically remove every legitimate repeat. A user may intentionally add a track more than once or want to replay a song.
+
+Distinguish between:
+
+- Duplicate entries accidentally created by the application.
+- Legitimate entries intentionally added by the user.
+- The same track appearing in different playlists.
+- Repeated playback caused by repeat mode.
+
+Preserve legitimate user behavior.
+
+## 1.4 Implement shuffle correctly
+
+Shuffle must randomize the playback order rather than merely changing a shuffle icon.
+
+Requirements:
+
+- Shuffle disabled: preserve the selected queue order.
+- Shuffle enabled: play tracks in a randomized order.
+- Avoid immediately replaying the same track when other tracks remain.
+- Maintain a coherent playback history and upcoming queue.
+- Toggling shuffle should not unexpectedly restart the current song.
+- Previous-track behavior should respect playback history.
+- When shuffle is disabled, restore a sensible non-shuffled order.
+- Handle empty queues and single-track queues correctly.
+
+Use the playback engine's shuffle support where appropriate instead of implementing a competing shuffle mechanism.
+
+Do not reshuffle the entire queue every time the UI recomposes.
+
+## 1.5 Implement repeat correctly
+
+Provide three states:
+
+- Repeat off.
+- Repeat current track.
+- Repeat entire queue.
+
+Show the active state clearly.
+
+Verify that each state produces the correct playback behavior.
+
+A single-track queue with repeat off must not unexpectedly start another playlist.
+
+## 1.6 Next and previous controls
+
+Implement:
+
+- Next track.
+- Previous track.
+- Seek backward or restart the current track according to normal player behavior.
+- Accurate queue-position updates.
+- Correct behavior at the start and end of a queue.
+- Correct handling of unavailable tracks.
+- Correct handling of network failures.
+
+A failed track must not cause an infinite retry loop or an endless series of duplicate queue entries.
+
+If automatic skipping is implemented, use a reasonable retry and skip policy, and communicate failures clearly.
+
+## 1.7 Background playback
+
+If the project uses native Android playback, verify the appropriate AndroidX Media3 player, media-session and service configuration.
+
+Background playback should continue when:
+
+- The user opens another app.
+- The screen turns off.
+- The user returns to the Home screen.
+- The user opens the notification shade.
+
+Where supported, provide:
+
+- Notification playback controls.
+- Lock-screen controls.
+- Play/pause.
+- Next/previous.
+- Current-track metadata.
+- Correct audio-focus handling.
+- Headphone and Bluetooth media-button handling.
+
+Do not start multiple simultaneous playback engines.
+
+Handle service lifecycle and audio-focus changes correctly.
+
+---
+
+# PART 2 — REBUILD THE HOME SCREEN CONTENT HIERARCHY
+
+The current app contains too much text and unnecessary explanatory content.
+
+Modern music applications prioritize artwork, recognizable section headings, concise metadata and easy playback.
+
+Redesign the Home screen to follow these principles.
+
+Do not copy proprietary assets or reproduce another application's exact interface. Use familiar music-discovery patterns while preserving VYBE's own liquid-glass visual identity.
+
+## 2.1 Remove unnecessary text
+
+Remove:
+
+- Long introductory paragraphs.
+- Repeated explanations of what the app does.
+- Marketing paragraphs inside the main browsing interface.
+- Excessive descriptions under every section.
+- Repeated artist and album details.
+- Unnecessary labels that add no useful information.
+- Placeholder promotional text.
+- Duplicate section headings.
+- Developer-oriented information from normal user screens.
+
+Keep only information that helps the user discover, identify or play music.
+
+The Home screen should primarily show a short heading followed by music.
+
+Examples:
+
+"Made for You"
+
+[Music cards]
+
+"Trending Now"
+
+[Music cards]
+
+"Top Charts"
+
+[Music cards]
+
+"Recently Played"
+
+[Music cards]
+
+Do not place a paragraph explaining each section.
+
+## 2.2 Home screen layout
+
+Create a polished music-discovery Home screen with these sections when supported by the available provider data.
+
+### A. Compact header
+
+Display:
+
+- VYBE wordmark or existing app logo.
+- Optional profile/avatar button.
+- Search access.
+- Optional settings access if appropriate.
+
+Avoid large promotional headers that push music below the fold.
+
+### B. Made for You
+
+Show personalized or general discovery recommendations.
+
+Use actual provider results where available.
+
+If personalization has not been implemented, label the section honestly as "Discover" or "Recommended" rather than claiming the recommendations are personalized.
+
+### C. Trending Now
+
+Display currently trending tracks or other suitable provider-supported results.
+
+Requirements:
+
+- Real track titles.
+- Real artist names.
+- Real artwork when available.
+- Clear play interaction.
+- Horizontal scrolling where appropriate.
+- A "See all" action only when a functional destination exists.
+
+Do not fabricate trending statistics.
+
+### D. Top Charts
+
+Add a prominent chart-discovery section.
+
+Where the provider supports reliable chart data, show actual charts.
+
+Possible chart categories include:
+
+- Global.
+- India.
+- Punjabi.
+- Hindi.
+- English.
+
+Only display categories supported by the provider or an implemented data source.
+
+If an exact national or regional chart is unavailable, do not label a generic random list as an official chart.
+
+Use an honest label such as "Popular in India" only when the data source supports that claim.
+
+### E. New and Discover
+
+Display a varied selection of music not already repeated throughout every Home section.
+
+Include provider-supported genres, artists or collections where available.
+
+### F. Mood and genre discovery
+
+Where the provider supports suitable metadata, offer concise categories such as:
+
+- Punjabi.
+- Hindi.
+- Pop.
+- Hip-Hop.
+- Electronic.
+- Chill.
+- Indie.
+- Instrumental.
+
+Make each category interactive.
+
+Do not show categories that lead to empty or nonfunctional screens.
+
+### G. Recently Played
+
+Show actual playback history.
+
+- Update it when a track is genuinely played.
+- Do not fill it with hardcoded sample tracks.
+- Avoid adding the same play event repeatedly because of recomposition.
+- Allow the list to be empty for a new user.
+
+### H. Continue Listening
+
+If playlists, albums or other collections are supported, show a compact Continue Listening section based on real user activity.
+
+Do not show the same collection in every Home section simply to fill space.
+
+### I. Mini-player
+
+Maintain a compact player above bottom navigation when a track is loaded.
+
+Show:
+
+- Artwork.
+- Track title.
+- Artist.
+- Play/pause.
+- Progress where appropriate.
+
+Tapping the mini-player opens the full player.
+
+Ensure the mini-player does not overlap scrollable content or navigation.
+
+## 2.3 Content diversity
+
+Implement a content-diversity policy for the Home screen.
+
+Requirements:
+
+- Avoid identical track lists across every section.
+- Deduplicate tracks within a section using stable track IDs.
+- Avoid repeatedly showing the same few tracks on every refresh.
+- Preserve valid results when the provider returns a small catalog.
+- Use appropriate loading, empty and error states.
+- Avoid generating fake track metadata.
+- Do not issue excessive API requests just to populate visual sections.
+
+Where the provider supports pagination, use it correctly.
+
+Where provider results are limited, display fewer results rather than manufacturing more content.
+
+Cache valid results appropriately and refresh them according to the provider's terms.
+
+---
+
+# PART 3 — DESIGN THE FULL MUSIC PLAYER
+
+Preserve and improve VYBE's existing visual identity.
+
+The player should feel premium, cinematic and responsive without sacrificing usability.
+
+## 3.1 Full-screen player
+
+Include:
+
+- Large album artwork.
+- Track title.
+- Artist name.
+- Favorite control.
+- Playback progress and seek bar.
+- Elapsed time and total duration.
+- Previous.
+- Play/pause.
+- Next.
+- Shuffle.
+- Repeat.
+- Queue access.
+- Lyrics access.
+- Overflow menu.
+
+All controls must operate on the actual playback state.
+
+Do not leave decorative buttons that do nothing.
+
+## 3.2 Glass design
+
+Use restrained liquid-glass styling:
+
+- Dark, atmospheric background.
+- Artwork-derived blur where appropriate.
+- Frosted translucent panels.
+- Subtle borders and reflections.
+- Readable text.
+- Smooth transitions.
+- Consistent spacing.
+- Appropriate contrast.
+
+Avoid excessive text, excessive glow, unnecessary cards and heavy effects that damage performance.
+
+Keep animations smooth on ordinary Android phones.
+
+## 3.3 Mini-player and full-player synchronization
+
+The mini-player and full player must always display the same:
+
+- Artwork.
+- Title.
+- Artist.
+- Playback position.
+- Play/pause state.
+
+When a track changes, update all components from the same playback source.
+
+Do not create a second independent player for the mini-player.
+
+---
+
+# PART 4 — IMPLEMENT SYNCHRONIZED LYRICS
+
+Integrate a free lyrics provider where available.
+
+Preferred starting provider: LRCLIB.
+
+Official documentation:
+https://lrclib.net/docs
+
+The service provides lyrics lookup and supports LRC-formatted synchronized lyrics. Ordinary requests do not require an API key, but access is rate-limited and must follow the provider's requirements.
+
+Do not assume that every track has lyrics.
+
+## 4.1 Lyrics lookup
+
+When a track starts or the user opens the lyrics screen:
+
+1. Read the current track's title.
+2. Read its artist name.
+3. Read its album name when available.
+4. Read the actual duration when available.
+5. Query LRCLIB using accurate track metadata.
+6. Validate that the returned result matches the requested track.
+7. Prefer synchronized lyrics when available.
+8. Use plain lyrics only as a fallback.
+9. Show a clear unavailable state when no suitable lyrics exist.
+
+Do not blindly display the first search result.
+
+Track matching should consider title, artist, album and duration where available.
+
+Avoid sending duplicate lyrics requests every time a composable recomposes.
+
+Cache successful results locally where appropriate and permitted.
+
+Use the correct client identification headers required by LRCLIB.
+
+Respect HTTP 429 responses and the Retry-After header. Do not repeatedly retry requests while rate-limited.
+
+## 4.2 Synchronized lyrics
+
+For synchronized lyrics:
+
+- Parse the LRC timestamps.
+- Associate each line with its timestamp.
+- Observe the actual playback position.
+- Determine which lyric line is currently active.
+- Highlight the active line.
+- Scroll smoothly to keep the active line visible.
+- Display previous and upcoming lines.
+- Update synchronization while seeking.
+- Handle pause and resume correctly.
+- Handle track changes and queue transitions.
+- Cancel or replace obsolete lyrics requests when the track changes.
+
+Synchronization must follow the player's real position, not an independent timer.
+
+Do not make the lyrics scroll at an arbitrary speed.
+
+If only plain lyrics are available, display them without pretending they are synchronized.
+
+## 4.3 Lyrics UI
+
+Design a premium lyrics screen:
+
+- Dark, artwork-derived background.
+- Readable, large lyric typography.
+- Active line highlighted in white or VYBE's accent color.
+- Previous and upcoming lines displayed with reduced emphasis.
+- Smooth scrolling.
+- Clear back or close action.
+- Appropriate loading and error states.
+- A useful unavailable-lyrics state.
+
+Do not insert fabricated lyrics.
+
+Do not scrape lyrics from websites that prohibit the intended use.
+
+Use a provider that permits the integration and follow its terms.
+
+## 4.4 AI-assisted lyrics
+
+Use AI as an optional enhancement, not as a replacement for verified lyrics.
+
+Possible AI-assisted features:
+
+- Explain the meaning of a song in a short summary.
+- Explain difficult words or phrases.
+- Translate a short user-selected excerpt where permitted.
+- Describe the general themes of a song.
+- Help users understand lyrics already provided by a legitimate source.
+
+Do not generate fake synchronized lyrics and present them as official lyrics.
+
+Do not use AI to invent timestamps for lyrics and then claim they are accurate.
+
+If an AI feature requires a paid model or secret API key, do not silently introduce a paid dependency.
+
+Prefer a working lyrics-only integration first. Add AI features only if they can be implemented reliably within the project's actual constraints.
+
+If AI requires an API key, keep secrets out of the Android application package. Explain any configuration requirements instead of embedding a private key in source code.
+
+---
+
+# PART 5 — REBUILD SETTINGS INTO A USEFUL MUSIC SETTINGS PAGE
+
+The current Settings screen contains too much unnecessary text and information.
+
+Replace it with a concise, organized settings interface inspired by the functionality of modern music applications.
+
+Do not copy another application's branding or exact layout.
+
+Every setting must have a real implementation or be clearly marked as unavailable. Do not display nonfunctional switches.
+
+## 5.1 Playback
+
+Implement appropriate options:
+
+- Crossfade, only if supported by the playback engine.
+- Gapless playback, if supported by the player and media source.
+- Resume playback after reopening the app, if supported.
+- Autoplay recommendations, disabled or enabled by the user.
+- Repeat-mode defaults where appropriate.
+- Shuffle preferences where appropriate.
+- Playback behavior after a track or queue ends.
+
+For any autoplay option, explain briefly what it controls.
+
+The autoplay feature must never override an explicitly selected queue without the user's consent.
+
+## 5.2 Audio
+
+Where supported by the actual provider and playback engine, include:
+
+- Streaming quality preference.
+- Wi-Fi versus mobile-data preference.
+- Audio normalization, if supported.
+- Equalizer access, if supported by the device or an implemented audio-processing library.
+- External playback or output information where appropriate.
+
+Do not pretend that a provider supports quality selection if the stream quality is controlled by that provider.
+
+Do not add fake equalizer sliders that do not affect the audio.
+
+## 5.3 Appearance
+
+Implement:
+
+- Dark theme.
+- Light theme if supported.
+- Follow system theme.
+- Dynamic artwork-derived player background if implemented.
+- Animation intensity or reduced-motion behavior if practical.
+- Compact or expanded player presentation if supported.
+
+Preserve VYBE's established liquid-glass design.
+
+## 5.4 Library
+
+Provide useful library controls:
+
+- Sort favorites.
+- Sort playlists.
+- Sort recently played.
+- Manage local music.
+- Clear playback history.
+- Remove a favorite.
+- Remove tracks from a user-created playlist.
+- Clear cache where applicable.
+
+Require confirmation for destructive actions.
+
+Clearing cached artwork or temporary files must not unexpectedly delete the user's original audio files or playlists.
+
+## 5.5 Storage and data
+
+Display useful storage information where available.
+
+Include:
+
+- Cache size.
+- Clear artwork cache.
+- Clear temporary data.
+- Data-saving preferences where supported.
+- Downloaded music only if downloads are genuinely implemented and permitted by the relevant provider.
+
+Do not claim offline downloads exist if the application only streams online audio.
+
+## 5.6 Notifications and controls
+
+Where appropriate, implement settings or behavior for:
+
+- Media notifications.
+- Lock-screen playback controls.
+- Headphone controls.
+- Bluetooth media controls.
+- Audio focus.
+- Playback interruption handling.
+
+Use platform conventions rather than unnecessary custom switches for functionality Android already controls.
+
+## 5.7 Privacy and application information
+
+Keep these sections short:
+
+- Privacy policy.
+- Open-source licenses.
+- App version.
+- About VYBE.
+- Relevant permissions.
+
+Remove long explanatory paragraphs, repeated feature descriptions, unnecessary developer notes and redundant promotional content.
+
+Do not add fake account settings, fake subscription options or nonfunctional premium buttons.
+
+---
+
+# PART 6 — LIBRARY AND PLAYLIST FEATURES
+
+Inspect existing library functionality and repair it before adding new abstractions.
+
+Implement or improve:
+
+- Favorites.
+- User-created playlists.
+- Add to playlist.
+- Remove from playlist.
+- Play playlist.
+- Shuffle playlist.
+- Play next.
+- Add to queue.
+- Remove from queue.
+- Recently played.
+- Search history with a clear-history option.
+- Local audio discovery and playback, where implemented.
+
+Use stable track identifiers and persistent storage.
+
+Favorites and playlists must remain available after the application is closed and reopened.
+
+Handle missing artwork and unavailable remote tracks gracefully.
+
+Do not lose existing user data during migration or UI changes.
+
+Do not replace persistent data with a hardcoded sample list.
+
+---
+
+# PART 7 — SEARCH AND MUSIC DISCOVERY
+
+Improve search behavior.
+
+Requirements:
+
+- Search tracks using the existing provider.
+- Display real track metadata.
+- Avoid duplicate results.
+- Provide a loading state.
+- Provide an empty-results state.
+- Provide a recoverable error state.
+- Support clearing the search input.
+- Avoid issuing redundant requests for every keystroke.
+- Use sensible debouncing where appropriate.
+- Cancel obsolete requests when a new search begins.
+- Avoid displaying stale results as though they match a newer query.
+
+If the provider supports searching artists, albums or playlists, implement those result types only when they are functional.
+
+Ensure tapping a result has predictable behavior.
+
+A search-result tap must never silently switch to a hardcoded playlist.
+
+---
+
+# PART 8 — PROVIDER ARCHITECTURE AND DATA INTEGRITY
+
+Inspect the existing music-provider integration before modifying it.
+
+Do not invent API endpoints or claim an API supports functionality without verifying its documentation or existing implementation.
+
+Separate music-provider logic from UI components.
+
+Use a provider abstraction if it improves the current architecture.
+
+Possible responsibilities include:
+
+- Searching tracks.
+- Retrieving track metadata.
+- Retrieving artwork.
+- Obtaining a supported playable stream.
+- Discovering trending tracks where supported.
+- Retrieving playlists where supported.
+
+Use the actual provider response as the source of truth.
+
+If a provider does not support a feature, do not fabricate it.
+
+Do not silently replace real API responses with hardcoded demo data when a request fails.
+
+Instead:
+
+- Display an appropriate error.
+- Offer retry.
+- Preserve the current track when possible.
+- Allow the user to continue using available local features.
+
+Handle network timeouts, malformed responses, missing artwork, unavailable streams, HTTP errors and rate limits.
+
+Do not repeatedly retry a failing request indefinitely.
+
+Keep private API credentials out of client-side source code.
+
+Do not introduce a new backend, subscription, database or paid service without first establishing that it is actually required.
+
+---
+
+# PART 9 — PERFORMANCE AND ANDROID BEHAVIOR
+
+The application should feel smooth and reliable.
+
+Review:
+
+- Unnecessary recompositions.
+- Repeated API requests.
+- Artwork-loading performance.
+- Large image memory usage.
+- Player lifecycle.
+- Background service lifecycle.
+- Network cancellation.
+- State restoration.
+- Queue restoration.
+- Seek-bar responsiveness.
+- Scroll performance.
+- Animation performance.
+- Error handling.
+
+Use appropriate image loading and caching.
+
+Avoid excessive real-time blur effects that make the interface lag.
+
+Do not block the main thread with network calls, lyrics parsing or database operations.
+
+Follow the conventions of the project's existing Android architecture.
+
+Do not introduce dependencies solely for features already supported by existing libraries.
+
+---
+
+# PART 10 — REQUIRED TESTS
+
+Do not mark a feature as complete simply because the code compiles.
+
+Add or update tests where the existing project supports them.
+
+## Playback tests
+
+Verify:
+
+1. Playing a searched song starts the selected track.
+2. The track does not unexpectedly switch to a predefined playlist.
+3. Queue order remains correct.
+4. Duplicate API results do not create duplicate entries.
+5. Shuffle changes playback order.
+6. Shuffle does not repeatedly restart the current song.
+7. Repeat off stops at the end of a single-track queue.
+8. Repeat-one repeats the current track.
+9. Repeat-all repeats the queue.
+10. Next and previous update the current track correctly.
+11. Failed tracks do not cause infinite retry loops.
+12. Mini-player and full-player state remain synchronized.
+
+## Home screen tests
+
+Verify:
+
+1. Sections show the correct headings.
+2. Tracks are rendered from actual data.
+3. Repeated tracks are filtered within sections.
+4. Recently played reflects actual activity.
+5. Empty sections are handled gracefully.
+6. Search and navigation work.
+7. The mini-player does not cover important content.
+8. The layout remains usable on smaller screens.
+
+## Lyrics tests
+
+Verify:
+
+1. Lyrics lookup uses the correct track metadata.
+2. A missing result produces an unavailable state.
+3. Synchronized lyrics parse correctly.
+4. Active-line highlighting follows playback position.
+5. Seeking updates the highlighted line.
+6. Pausing does not cause the lyrics to drift.
+7. Changing tracks cancels or replaces obsolete requests.
+8. HTTP 429 responses respect Retry-After.
+9. Plain lyrics are not falsely represented as synchronized lyrics.
+10. Recomposition does not trigger repeated API calls.
+
+## Settings tests
+
+Verify:
+
+1. Every visible setting has a defined effect.
+2. Persistent settings survive application restarts.
+3. Unsupported settings are not falsely presented as working.
+4. Destructive actions request confirmation.
+5. Clearing cache does not delete original user audio.
+6. Autoplay preferences do not silently override an explicit queue.
+
+---
+
+# PART 11 — ACCEPTANCE CRITERIA
+
+The task is complete only when:
+
+- The original application still builds.
+- The selected track does not unexpectedly jump to a predefined playlist.
+- Accidental queue duplicates are fixed.
+- Shuffle and repeat work correctly.
+- Home sections show varied, honest music content.
+- Unnecessary text has been removed.
+- The Settings screen is concise and useful.
+- The lyrics screen uses a real provider and supports synchronized timestamps when available.
+- Missing lyrics and network errors are handled honestly.
+- Player controls operate on real playback state.
+- No newly introduced buttons are merely decorative.
+- No API credentials are exposed.
+- No paid dependency has been silently added.
+- Tests have been run where possible.
+- Any remaining failures are documented clearly.
+
+If you cannot verify a requirement, explicitly say so. Never report a successful build or passing test unless it actually occurred.
+
+---
+
+# PART 12 — FINAL REPORT
+
+After implementing the changes, provide a concise report containing:
+
+1. The playback bug's actual root cause.
+2. The files changed.
+3. The duplicate-track fix.
+4. The queue and shuffle implementation.
+5. The lyrics API and lookup behavior.
+6. The Home screen improvements.
+7. The Settings changes.
+8. Tests actually run and their results.
+9. Build status.
+10. Known limitations and remaining work.
+
+Begin by inspecting the existing project and locating the real playback implementation, queue management, Home screen, lyrics functionality and Settings screen.
+
+Then implement the improvements in logical stages.
+
+Do not stop after generating a plan or mockup.
