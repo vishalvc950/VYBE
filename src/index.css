@@ -1,0 +1,156 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@layer base {
+  :root {
+    --surface-bg: #121212;
+    --surface-card: #181818;
+    --surface-container: #282828;
+    --primary-accent: #1ED760;
+    --primary-hover: #1FDF64;
+    --secondary-accent: #1DB954;
+    --text-primary: #FFFFFF;
+    --text-secondary: #B3B3B3;
+    --text-muted: #727272;
+    --border-color: #282828;
+    --border-subtle: #1F1F1F;
+    --outline-color: #535353;
+    --error-color: #ED3B4C;
+    --font-display: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+    --font-body: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    --font-mono: 'JetBrains Mono', monospace;
+  }
+
+  html,
+  body {
+    width: 100%;
+    margin: 0;
+    padding: 0;
+    font-family: var(--font-body);
+    background-color: #121212;
+    color: #FFFFFF;
+  }
+
+  h1, h2, h3, h4, .font-display {
+    font-family: var(--font-display);
+  }
+
+  .font-mono-tabular {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .pb-safe {
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+
+  .pt-safe {
+    padding-top: env(safe-area-inset-top, 0px);
+  }
+}
+
+/* Spotify UI surface utilities */
+.spotify-surface {
+  background-color: #181818;
+  border: 1px solid #1F1F1F;
+}
+
+.spotify-container {
+  background-color: #282828;
+}
+
+.spotify-primary-btn {
+  background-color: #1ED760;
+  color: #000000;
+  transition: transform 150ms ease-out, background-color 150ms ease-out;
+}
+
+.spotify-primary-btn:hover {
+  background-color: #1FDF64;
+}
+
+.spotify-primary-btn:active {
+  transform: scale(0.96);
+}
+
+.spotify-outline-btn {
+  background-color: transparent;
+  border: 1px solid #535353;
+  color: #FFFFFF;
+  transition: border-color 150ms ease-out, background-color 150ms ease-out, transform 150ms ease-out;
+}
+
+.spotify-outline-btn:hover {
+  border-color: #FFFFFF;
+  background-color: rgba(255, 255, 255, 0.06);
+}
+
+.spotify-outline-btn:active {
+  transform: scale(0.97);
+}
+
+/* Compatibility aliases mapped to Spotify Dark tokens */
+.liquid-glass-card {
+  background-color: #181818;
+  border: 1px solid #1F1F1F;
+}
+
+.liquid-glass-dock {
+  background-color: #282828;
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.65);
+}
+
+.liquid-glass-button {
+  background-color: #282828;
+  border: 1px solid #3E3E3E;
+  transition: transform 150ms ease-out, background-color 150ms ease-out, border-color 150ms ease-out;
+}
+
+.liquid-glass-button:hover {
+  background-color: #333333;
+  border-color: #535353;
+}
+
+.liquid-glass-button:active {
+  transform: scale(0.97);
+}
+
+.primary-violet-btn {
+  background-color: #1ED760;
+  color: #000000;
+  transition: transform 150ms ease-out, background-color 150ms ease-out;
+}
+
+.primary-violet-btn:hover {
+  background-color: #1FDF64;
+}
+
+.primary-violet-btn:active {
+  transform: scale(0.96);
+}
+
+/* Hide horizontal rail scrollbars cleanly */
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+/* Sleek vertical scrollbars for desktop */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.16);
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 255, 255, 0.3);
+}

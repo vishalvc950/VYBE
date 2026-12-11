@@ -1,0 +1,209 @@
+---
+name: Cinematic Liquid Glass
+colors:
+  surface: '#121317'
+  surface-dim: '#121317'
+  surface-bright: '#38393e'
+  surface-container-lowest: '#0d0e12'
+  surface-container-low: '#1a1b20'
+  surface-container: '#1e1f24'
+  surface-container-high: '#292a2e'
+  surface-container-highest: '#343439'
+  on-surface: '#e3e2e8'
+  on-surface-variant: '#cac4d4'
+  inverse-surface: '#e3e2e8'
+  inverse-on-surface: '#2f3035'
+  outline: '#948e9d'
+  outline-variant: '#494552'
+  surface-tint: '#cebdff'
+  primary: '#cebdff'
+  on-primary: '#381385'
+  primary-container: '#a78bfa'
+  on-primary-container: '#3c1989'
+  inverse-primary: '#674bb5'
+  secondary: '#cbc0f2'
+  on-secondary: '#332a53'
+  secondary-container: '#4c436d'
+  on-secondary-container: '#bdb2e3'
+  tertiary: '#cac1ec'
+  on-tertiary: '#322c4e'
+  tertiary-container: '#a098c1'
+  on-tertiary-container: '#363052'
+  error: '#ffb4ab'
+  on-error: '#690005'
+  error-container: '#93000a'
+  on-error-container: '#ffdad6'
+  primary-fixed: '#e8ddff'
+  primary-fixed-dim: '#cebdff'
+  on-primary-fixed: '#21005e'
+  on-primary-fixed-variant: '#4f319c'
+  secondary-fixed: '#e7deff'
+  secondary-fixed-dim: '#cbc0f2'
+  on-secondary-fixed: '#1e153d'
+  on-secondary-fixed-variant: '#4a416b'
+  tertiary-fixed: '#e6deff'
+  tertiary-fixed-dim: '#cac1ec'
+  on-tertiary-fixed: '#1c1638'
+  on-tertiary-fixed-variant: '#484266'
+  background: '#121317'
+  on-background: '#e3e2e8'
+  surface-variant: '#343439'
+typography:
+  headline-xl:
+    fontFamily: Plus Jakarta Sans
+    fontSize: 40px
+    fontWeight: '700'
+    lineHeight: 48px
+    letterSpacing: -0.03em
+  headline-xl-mobile:
+    fontFamily: Plus Jakarta Sans
+    fontSize: 32px
+    fontWeight: '700'
+    lineHeight: 40px
+    letterSpacing: -0.025em
+  headline-lg:
+    fontFamily: Plus Jakarta Sans
+    fontSize: 28px
+    fontWeight: '600'
+    lineHeight: 36px
+    letterSpacing: -0.02em
+  headline-md:
+    fontFamily: Plus Jakarta Sans
+    fontSize: 22px
+    fontWeight: '600'
+    lineHeight: 28px
+    letterSpacing: -0.015em
+  headline-sm:
+    fontFamily: Plus Jakarta Sans
+    fontSize: 18px
+    fontWeight: '600'
+    lineHeight: 24px
+    letterSpacing: -0.01em
+  body-lg:
+    fontFamily: Inter
+    fontSize: 16px
+    fontWeight: '400'
+    lineHeight: 24px
+    letterSpacing: -0.01em
+  body-md:
+    fontFamily: Inter
+    fontSize: 14px
+    fontWeight: '400'
+    lineHeight: 20px
+    letterSpacing: -0.005em
+  body-sm:
+    fontFamily: Inter
+    fontSize: 12px
+    fontWeight: '400'
+    lineHeight: 16px
+    letterSpacing: 0em
+  label-lg:
+    fontFamily: Plus Jakarta Sans
+    fontSize: 14px
+    fontWeight: '600'
+    lineHeight: 20px
+    letterSpacing: 0.01em
+  label-md:
+    fontFamily: Plus Jakarta Sans
+    fontSize: 12px
+    fontWeight: '600'
+    lineHeight: 16px
+    letterSpacing: 0.02em
+  label-sm:
+    fontFamily: Plus Jakarta Sans
+    fontSize: 10px
+    fontWeight: '700'
+    lineHeight: 12px
+    letterSpacing: 0.04em
+rounded:
+  sm: 0.25rem
+  DEFAULT: 0.5rem
+  md: 0.75rem
+  lg: 1rem
+  xl: 1.5rem
+  full: 9999px
+spacing:
+  gutter: 1rem
+  gutter-mobile: 0.5rem
+  margin: 1.5rem
+  margin-mobile: 1rem
+  space-xs: 0.25rem
+  space-sm: 0.5rem
+  space-md: 1rem
+  space-lg: 1.5rem
+  space-xl: 2rem
+---
+
+## Brand & Style
+The brand targets audiophiles, curators, and modern digital connoisseurs who view music as an atmospheric, immersive ritual rather than mere background sound. The emotional tone evokes quiet luxury: nocturnal, serene, highly polished, and cinematic.
+
+The design movement combines **Liquid Glassmorphism** with **Nocturnal Minimalism**. Deep, light-absorbing voids set off luminous typography, controlled specular edge highlights, and rich album artwork diffusions. Interface chrome retreats, allowing sound metadata and dynamic canvas lighting to take center stage. Interactions feel tactile and weighted, mirroring high-end acoustic hardware finished in precision-milled smoked glass and dark titanium.
+
+## Colors
+The palette relies on a pitch-black foundation contrasted with luminous cool highlights and ethereal purples:
+
+- **Surface Abyss (Primary Background):** `#08090D` provides the foundational canvas, eliminating pixel emission on OLED screens.
+- **Surface Elevation (Secondary Background):** `#101117` establishes base tiers for bottom sheets, contextual menus, and navigation docks.
+- **Primary Accent:** `#A78BFA` (Electric Violet) denotes active playback states, live scrub heads, primary calls-to-action, and active wave nodes.
+- **Secondary Accent:** `#D8CCFF` (Icy Lavender) accents audio spectrums, timestamp indicators, and badges.
+- **Translucent Smoked Glass:** `rgba(24, 25, 34, 0.65)` layered over artwork glow with a `24px` backdrop blur (`blur(24px)` / Android `RenderEffect`).
+- **Glass Specular Stroke:** `rgba(255, 255, 255, 0.12)` linear border fading from top-left (`rgba(255, 255, 255, 0.18)`) to bottom-right (`rgba(255, 255, 255, 0.04)`).
+- **Text & Content:** Primary copy uses `#F6F5FA` (Soft White) for crisp legibility. Secondary copy uses `#9899A8` (Muted Cool Gray). Tertiary hints and disabled states use `#5A5B6A`.
+
+## Typography
+Plus Jakarta Sans provides geometric definition and modernity for display moments, album headlines, and navigation markers. Inter provides neutral clarity across tracklists, technical metadata (bitrate, codecs), and user preferences.
+
+All display headlines use negative tracking to maintain density and editorial impact against artwork backdrops. Micro-labels, audio quality chips (e.g., "LOSSLESS 24-BIT/192kHz"), and timestamps use uppercase styling with positive letter-spacing for legibility at small sizes.
+
+## Layout & Spacing
+Built strictly upon the Android-native 8dp grid (subdivided into 4dp for micro adjustments).
+
+- **Mobile Canvas (<600dp):** Fluid single-column layout with fixed 16dp horizontal margins. Media control rows maintain 8dp item separation. The bottom floating player floats 16dp above the navigation bar with 16dp side margins.
+- **Tablet Canvas (600dp - 1024dp):** Dual-pane structure. Left navigation rail (80dp fixed width) with a primary 8-column content grid, 16dp gutters, and 24dp outer margins. Split view option introduces persistent side-panel playback while browsing.
+- **Desktop / Foldable Expanded (>1024dp):** 12-column grid. Left persistent panel for library navigation, center column for tracklists and hero content, right persistent panel for dynamic liquid lyrics, queue, and playback controls.
+
+## Elevation & Depth
+Elevation is rendered through optical density and light refraction rather than standard gray dropshadows:
+
+1. **Level 0 (The Deep):** Unmodified `#08090D` backing.
+2. **Level 1 (Subsurface Recesses):** `#101117` containers for passive scroll sections and collection carousels.
+3. **Level 2 (Liquid Glass Cards):** Background `rgba(24, 25, 34, 0.65)` layered with `backdrop-filter: blur(24px) saturate(160%)`. Enclosed by a 1px directional border highlight (`rgba(255, 255, 255, 0.12)` top, falling to `rgba(255, 255, 255, 0.03)` bottom). Casts a faint ambient reflection: `0 12px 32px -8px rgba(0, 0, 0, 0.6)`.
+4. **Level 3 (Floating Docks & Mini-Player):** Background `rgba(28, 29, 40, 0.78)` with `backdrop-filter: blur(36px)`. Border `rgba(255, 255, 255, 0.16)`. Ambient bottom shadow: `0 16px 40px -4px rgba(0, 0, 0, 0.75)`, paired with an inner top highlight `inset 0 1px 0 rgba(255, 255, 255, 0.18)`.
+5. **Atmospheric Art Glow:** Dynamically sampled prominent album colors projected behind hero media at 20% opacity using a `120px` Gaussian blur.
+
+## Shapes
+The shape language uses expansive, hyper-smooth curves inspired by liquid surface tension:
+
+- **Album & Track Artwork:** 16dp corner radius (`rounded-lg`) to balance rectangular artwork identity with soft UI integration.
+- **Standard Surface Cards & Containers:** 20dp corner radius to house content groupings securely.
+- **Floating Controls & Modals:** 28dp to 32dp corner radius (`rounded-xl`), creating distinct capsule forms that hover effortlessly over scrollable regions.
+- **Pills & Play Controls:** Fully rounded / circular (`9999px`) for touch targets, scrubber knobs, play/pause controls, and category filters.
+
+## Components
+
+### Buttons
+- **Primary Playback / Action:** Pill-shaped (`rounded-full`), saturated Electric Violet (`#A78BFA`) fill with dark titanium iconography/text (`#08090D`). Hover/active states scale to 98% with an outer ambient glow (`0 0 24px rgba(167, 139, 250, 0.4)`).
+- **Glass / Secondary Button:** Translucent smoked glass fill (`rgba(255, 255, 255, 0.08)`) with `1px` border (`rgba(255, 255, 255, 0.15)`), text `#F6F5FA`. Active state shifts background to `rgba(255, 255, 255, 0.14)`.
+- **Ghost / Icon Button:** Minimal 48x48dp touch target, transparent background, `#9899A8` icon color shifting to `#F6F5FA` on press, with an optional radial ripple highlight (`rgba(167, 139, 250, 0.12)`).
+
+### Chips & Badges
+- **Format Chips (e.g., Hi-Res Lossless, Dolby Atmos):** Monospaced or bold label text (10dp), padding `4dp 8dp`, radius `6dp`. Background `rgba(216, 204, 255, 0.08)`, border `1px solid rgba(216, 204, 255, 0.2)`, text `#D8CCFF`.
+- **Filter Tags:** Floating pills (`rounded-full`), height `32dp`, padding `0 16dp`. Inactive: `rgba(24, 25, 34, 0.5)` with muted gray text. Active: solid `#F6F5FA` text with `#2E284A` background and an electric violet outline.
+
+### Lists & Track Rows
+- **Track Item:** 64dp vertical height. 48dp album thumbnail with 8dp corner radius. Primary title in `#F6F5FA` (14dp, semi-bold), artist name in `#9899A8` (12dp).
+- **Currently Playing Row:** Title color transitions to `#A78BFA`, paired with a live animated 3-bar equalizer glyph.
+- **Interactions:** Long-press opens a liquid-glass contextual bottom sheet; swipe right queues next.
+
+### Checkboxes, Toggles & Radios
+- **Toggle Switches:** Glass track (`48dp x 28dp`) filled with `rgba(255, 255, 255, 0.1)`. Thumb (`22dp`) is pure `#F6F5FA`. Active state shifts the track fill to `#A78BFA` with thumb translating smoothly across the 20dp delta.
+- **Checkboxes:** 20x20dp rounded square (6dp radius). Selected state displays `#A78BFA` fill with white checkmark.
+
+### Input Fields (Search & Filtering)
+- **Container:** Height `48dp`, border radius `24dp`. Smoked glass fill `rgba(24, 25, 34, 0.7)` with `1px` border `rgba(255, 255, 255, 0.1)`.
+- **Text & Placeholder:** `#9899A8` placeholder text, white primary input text with an Electric Violet caret. Focus triggers an animated border illumination transition to `rgba(167, 139, 250, 0.6)`.
+
+### Cards & Media Panels
+- **Standard Album Card:** Vertical stack. Square aspect ratio artwork with a 16dp radius. 8dp top margin to song title, 4dp to artist subtitle.
+- **Floating Mini-Player (Signature Component):** Height `64dp`, floating `16dp` above bottom system gestures. Border radius `32dp`. Liquid glass surface with backdrop blur, miniature circular progress ring encircling the play/pause trigger, and horizontal swipe gestures to change tracks.
+- **Full-Screen Now-Playing Canvas:** Atmospheric background with real-time liquid shader distorting album art hues. Scrub bar features a 4dp track height with a 12dp pill scrubber that expands to 16dp on touch.

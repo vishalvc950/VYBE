@@ -1,0 +1,1000 @@
+# MASTER PROMPT: BUILD A SPOTIFY-LEVEL PERSONALIZED MUSIC RECOMMENDATION SYSTEM FOR VYBE
+
+## 1. YOUR MISSION
+
+You are working on VYBE, a modern music streaming application.
+
+Your task is to deeply analyze the existing codebase and transform its music recommendation system into an intelligent, personalized recommendation engine inspired by the principles used by Spotify, YouTube Music, and other leading music platforms.
+
+The recommendation system must learn from the user's real listening habits and continuously improve the relevance of recommended songs.
+
+**IMPORTANT: Do not simply redesign the recommendation UI. Improve the actual recommendation logic, user listening-data collection, ranking algorithm, personalization, radio generation, and feedback loop.**
+
+The system must work with the existing project architecture, APIs, music providers, database, and player.
+
+Do not rebuild the entire application unnecessarily. Preserve all existing working functionality.
+
+---
+
+# 2. FIRST, AUDIT THE EXISTING CODEBASE
+
+Before making changes, investigate the entire recommendation pipeline.
+
+Identify:
+
+- How songs are searched and retrieved.
+- How recommended songs are currently selected.
+- How the Home screen generates recommendations.
+- How song radio works.
+- How autoplay chooses the next song.
+- How playlists influence recommendations.
+- How recently played songs are stored.
+- Whether the application stores individual user listening histories.
+- Whether song metadata includes artist, album, genre, language, release year, and duration.
+- Whether the app tracks skips, replays, likes, dislikes, and listening duration.
+- Whether recommendations are generated randomly, by genre, by search results, or by hardcoded rules.
+- Whether the same songs repeatedly appear in recommendations.
+- Whether recommendations are shared between different users.
+- Which database and backend services are already configured.
+
+Trace the complete data flow from the user's interaction with a song to the final recommendation displayed in the application.
+
+Identify the root causes of irrelevant recommendations.
+
+Create a short implementation plan and then execute it.
+
+Do not stop after producing the plan.
+
+---
+
+# 3. BUILD A USER LISTENING BEHAVIOR TRACKING SYSTEM
+
+Create a reliable event-tracking system that records meaningful listening behavior.
+
+For every relevant playback session, collect the following events.
+
+## A. Listening Events
+
+Record:
+
+- Song started.
+- Song completed.
+- Song skipped.
+- Song replayed.
+- Song paused.
+- Song resumed.
+- Song added to favorites.
+- Song removed from favorites.
+- Song added to a playlist.
+- Song removed from a playlist.
+- Song played from search.
+- Song played from an album.
+- Song played from an artist page.
+- Song played from a recommendation.
+- Song played from a radio queue.
+- Song played from a recently played list.
+- Song manually selected from the queue.
+- Song played repeatedly within a short period.
+
+Where appropriate, also record:
+
+- Listening session ID.
+- Song identifier.
+- Artist identifier.
+- Timestamp.
+- Playback duration.
+- Total song duration.
+- Percentage of the song listened to.
+- Playback source.
+- Previous song.
+- Next song.
+- Whether the user skipped manually.
+- Whether the user replayed the song.
+- Whether the song was played to completion.
+- Whether the user explicitly liked or disliked the song.
+
+Use stable song and artist identifiers whenever available.
+
+Do not depend exclusively on song titles because different songs can have identical titles.
+
+When a provider does not expose a stable identifier, create a reliable normalized metadata fingerprint using available fields.
+
+## B. Measure Listening Engagement Correctly
+
+Do not treat every playback event as a positive signal.
+
+For example:
+
+- A song played for 10 seconds and skipped may indicate low interest.
+- A song played for 90% of its duration may indicate strong interest.
+- A song replayed multiple times may indicate strong interest.
+- A song added to favorites is a strong positive signal.
+- A song added to a personal playlist indicates positive interest.
+- A song manually searched for and played may indicate intentional interest.
+- A song played briefly because the user is previewing it should not automatically be classified as disliked.
+- A song interrupted by an app crash or connectivity problem must not be treated as a normal skip.
+
+Use actual playback progress rather than relying only on whether the player reported that a song started or ended.
+
+Avoid double-counting events when the player emits duplicate callbacks.
+
+Implement event deduplication and ensure playback progress is tracked accurately.
+
+Respect the user's privacy and provide appropriate controls for clearing listening history and disabling personalization where supported.
+
+---
+
+# 4. CREATE A DYNAMIC USER MUSIC TASTE PROFILE
+
+Build a personalized taste profile for each user.
+
+The profile should evolve continuously as the user listens to music.
+
+Track the following dimensions.
+
+## A. Artist Affinity
+
+Determine:
+
+- Artists the user listens to frequently.
+- Artists the user repeatedly returns to.
+- Artists associated with long listening sessions.
+- Artists whose songs are frequently skipped.
+- Artists the user explicitly favorites.
+- Similar artists the user has not explored yet.
+
+Do not recommend songs from only one favorite artist.
+
+Use artist affinity to discover related artists and broaden the user's musical taste.
+
+## B. Genre Affinity
+
+Learn which genres the user prefers based on actual listening behavior.
+
+For example:
+
+- Punjabi pop.
+- Hindi Bollywood.
+- Hip-hop.
+- Indie pop.
+- Electronic music.
+- Lo-fi.
+- Rock.
+- Classical.
+- R&B.
+- Instrumental music.
+
+Do not assume that every song from the same genre will appeal to the user.
+
+Use genre as one recommendation signal rather than the entire recommendation algorithm.
+
+Support multiple genres per song when metadata allows it.
+
+If reliable genre information is unavailable, use available artist metadata, provider tags, audio features, or similarity between known tracks.
+
+Never invent metadata and present it as verified information.
+
+## C. Language Preferences
+
+Learn the languages the user actually listens to.
+
+For example, a user may regularly listen to Punjabi, Hindi, and English music.
+
+Estimate language preference from verified track metadata and listening behavior.
+
+Allow users to discover other languages without completely ignoring their established preferences.
+
+Do not infer a user's language preference solely from their location.
+
+## D. Mood and Energy Preferences
+
+Where reliable metadata or audio features are available, analyze:
+
+- Mood.
+- Energy.
+- Danceability.
+- Acousticness.
+- Instrumental characteristics.
+- Tempo.
+- Emotional intensity.
+- Acoustic versus electronic production.
+- Relaxing versus energetic music.
+
+Learn which combinations the user prefers in different listening situations.
+
+For example:
+
+A user may enjoy energetic Punjabi music during the afternoon but prefer slow, emotional Hindi songs late at night.
+
+These are possible patterns to discover, not assumptions to hardcode.
+
+If the existing provider does not supply audio features, use verified metadata or a compatible analysis service if available.
+
+Do not claim that the app has analyzed audio when it has only analyzed song titles.
+
+## E. Listening Time and Session Patterns
+
+Learn whether the user's listening preferences change based on:
+
+- Time of day.
+- Day of the week.
+- Session duration.
+- Current playlist.
+- Recently played artists.
+- Recent listening activity.
+- Explicitly selected mood or genre.
+- The source from which playback began.
+
+Use time-based patterns only when enough evidence exists.
+
+Do not assume that a user always wants the same type of music at a particular time.
+
+Recent behavior should be allowed to override long-term habits.
+
+## F. Discovery Versus Familiarity
+
+Estimate the user's preference for:
+
+- Familiar songs.
+- Recently released music.
+- Older songs.
+- Popular songs.
+- Less-known artists.
+- New genres.
+- Similar artists.
+- Unexpected discoveries.
+
+Balance familiarity with discovery.
+
+The system should help users discover music they are likely to enjoy rather than continuously showing songs they already know.
+
+---
+
+# 5. IMPLEMENT A HYBRID RECOMMENDATION ALGORITHM
+
+Do not use pure randomness, simple genre matching, or a single recommendation API response as the complete recommendation system.
+
+Implement a hybrid recommendation engine with multiple independent signals.
+
+## Signal 1: Collaborative Filtering
+
+Where sufficient user data exists, identify patterns across users with similar listening behavior.
+
+For example:
+
+- User A listens to Artists X, Y, and Z.
+- User B listens to Artists X and Y and repeatedly enjoys Artist W.
+- Artist W may be a candidate for User A.
+
+Use aggregated listening behavior to identify songs enjoyed by users with similar tastes.
+
+Possible approaches include item-item collaborative filtering, user-item interaction matrices, or implicit-feedback recommendation algorithms.
+
+Do not require explicit star ratings.
+
+Use listening completion, replays, favorites, playlist additions, and other meaningful interactions as implicit feedback.
+
+Protect user privacy. Do not expose one user's listening history to another user.
+
+If the application does not have enough users or data, implement a useful content-based fallback instead of pretending collaborative filtering has enough evidence.
+
+## Signal 2: Content-Based Filtering
+
+Recommend songs that resemble songs the user enjoys.
+
+Use available features such as:
+
+- Artist.
+- Genre.
+- Language.
+- Mood.
+- Tempo.
+- Energy.
+- Instrumentation.
+- Release period.
+- Artist relationships.
+- Provider-supplied similarity data.
+
+Do not rely exclusively on genre or artist matching.
+
+Two songs can sound similar even when their artists or genres differ.
+
+## Signal 3: User Behavior
+
+Use recent and historical listening behavior to rank candidates.
+
+Strong positive signals:
+- Explicit favorites.
+- Repeated listening.
+- Playlist additions.
+- High completion rates.
+- Deliberate searches followed by substantial listening.
+
+Negative or weak signals:
+- Repeated early skips.
+- Explicit dislikes.
+- Frequent abandonment after short listening periods.
+
+Apply sensible limits to negative signals.
+
+A single skip must not permanently suppress an artist or genre.
+
+## Signal 4: Session Context
+
+Consider the current listening session.
+
+Examples:
+
+- If the user is listening to Punjabi dance music, prioritize compatible songs.
+- If the user is listening to slow acoustic songs, recommend tracks with a similar feel.
+- If the user starts a Bollywood playlist, keep the recommendations contextually relevant.
+- If the user manually changes to a different genre, adapt the queue instead of forcing the previous mood.
+
+The current session should influence recommendations without completely replacing the long-term user profile.
+
+## Signal 5: Freshness and Discovery
+
+Include suitable new releases and unfamiliar tracks.
+
+Prioritize new music that matches the user's taste.
+
+Avoid recommending a newly released song simply because it is new.
+
+The song must still have a reasonable chance of matching the user's preferences.
+
+## Signal 6: Popularity
+
+Use popularity as a supplementary signal.
+
+Popularity should help rank candidates when other evidence is limited, but it must not dominate personalized relevance.
+
+A globally popular song is not automatically a good recommendation for every user.
+
+---
+
+# 6. BUILD A CONFIGURABLE RANKING SYSTEM
+
+Create a ranking function that scores every candidate song.
+
+Use a normalized score between 0 and 1 or 0 and 100.
+
+The initial ranking formula may consider:
+
+- User taste similarity.
+- Artist affinity.
+- Genre affinity.
+- Language affinity.
+- Mood and audio similarity.
+- Collaborative filtering score.
+- Recent session compatibility.
+- Historical engagement.
+- Discovery value.
+- Freshness.
+- Popularity.
+- Repetition penalty.
+- Explicit negative feedback.
+
+Example conceptual formula:
+
+recommendation_score =
+    0.25 × user_taste_similarity
+  + 0.15 × artist_affinity
+  + 0.12 × genre_affinity
+  + 0.12 × session_compatibility
+  + 0.12 × historical_engagement
+  + 0.10 × content_similarity
+  + 0.06 × discovery_value
+  + 0.03 × freshness
+  + 0.05 × popularity
+  - repetition_penalty
+  - negative_feedback_penalty
+
+IMPORTANT:
+
+These weights are initial examples, not scientifically established optimal values.
+
+Adjust the formula according to available signals and actual evaluation results.
+
+Normalize all signals consistently.
+
+If a signal is unavailable, do not automatically assign it a zero that unfairly penalizes otherwise good recommendations.
+
+Renormalize the available positive weights or apply a documented fallback.
+
+Explicit dislikes should receive stronger negative treatment than an ordinary skip.
+
+Do not permanently exclude an artist just because one of their songs was skipped.
+
+Keep the scoring system modular so weights and features can be tuned independently.
+
+Record recommendation scores and their contributing factors for debugging, without exposing internal diagnostic data in the normal user interface.
+
+---
+
+# 7. BUILD DIFFERENT RECOMMENDATION MODES
+
+The recommendation engine must not generate the same list for every section of the application.
+
+Create separate strategies for the following surfaces.
+
+## A. Personalized Home Screen
+
+Generate sections such as:
+
+- Made for You.
+- Because You Listen to...
+- Your Recent Favorites.
+- Discover Something New.
+- More From Your Favorite Artists.
+- Your Kind of Vibe.
+- Trending in Your Favorite Genres.
+- Rediscover Your Music.
+- Recently Played.
+
+Only show a section when sufficient relevant candidates exist.
+
+Avoid excessive text, redundant sections, and unnecessary recommendation cards.
+
+Keep the interface clean and consistent with VYBE's existing design.
+
+## B. Personalized Daily Mixes
+
+Create dynamic mixes based on stable listening preferences.
+
+For example:
+
+- Favorite artists.
+- Favorite genres.
+- Relaxed listening.
+- Energetic music.
+- Familiar favorites.
+- New discoveries.
+
+Do not create a mix solely by collecting songs from the same artist.
+
+Refresh mixes periodically, but do not completely replace a mix on every application launch.
+
+Avoid repeatedly showing the same songs across every mix.
+
+## C. Song Radio
+
+This is especially important.
+
+When the user starts radio from a song, identify its musical characteristics and retrieve compatible candidates.
+
+Prioritize:
+
+1. Songs with similar musical characteristics.
+2. Songs from related artists.
+3. Songs with compatible mood, tempo, and energy when available.
+4. Songs that match the user's personal taste.
+5. New discoveries that remain relevant to the seed song.
+
+Song radio should remain related to its seed song even when the user has a diverse listening history.
+
+For example, if a user starts radio from a Punjabi romantic song, the system should not suddenly recommend unrelated EDM, aggressive metal, or random English pop simply because the user listens to those genres at other times.
+
+However, if the seed song itself blends multiple genres, use those characteristics appropriately.
+
+Make radio personalization configurable, with the current song's musical similarity as a strong signal.
+
+## D. Autoplay and Next-Song Recommendations
+
+When the queue is about to end:
+
+- Identify the current song and session context.
+- Retrieve fresh candidates.
+- Rank them using the recommendation engine.
+- Remove songs that are already in the upcoming queue.
+- Avoid recently played tracks unless repetition is justified.
+- Preserve the current session's mood.
+- Keep a healthy balance between similar music and discovery.
+- Use the user's taste profile to break ties between similarly relevant tracks.
+
+Do not automatically start a fixed playlist when a song finishes.
+
+Do not repeatedly generate the same sequence of songs.
+
+Do not reset the queue to the same default playlist after every track.
+
+Do not add a duplicate of the currently playing song unless the user deliberately requests a repeat.
+
+## E. Search-Based Recommendations
+
+When a user searches for a song and starts playing it, use the song as a temporary interest signal.
+
+For example, a user who normally listens to Hindi music may search for an English rock song.
+
+The system should temporarily adapt the session and recommend related rock songs rather than ignoring the user's immediate choice.
+
+Do not immediately rewrite the user's entire long-term taste profile based on a single search.
+
+---
+
+# 8. SOLVE REPETITION AND VARIETY PROBLEMS
+
+Repeated songs are a major recommendation-quality failure.
+
+Implement a candidate filtering and diversification stage after scoring.
+
+Maintain separate concepts for:
+
+- Currently playing songs.
+- Upcoming queue songs.
+- Songs played in the current session.
+- Recently played songs.
+- Frequently played favorites.
+- Explicitly requested repeat songs.
+
+Use a configurable recent-history window, such as the last 20–50 distinct tracks, depending on the recommendation surface.
+
+Apply stronger repetition penalties to recently played tracks.
+
+Use shorter history windows for session-based queues and longer windows for Home screen discovery.
+
+Do not permanently remove popular favorites from recommendations.
+
+Allow familiar favorites to return naturally after an appropriate interval.
+
+When enough candidates exist:
+
+- Avoid repeating the same track in one queue.
+- Avoid excessive repetition of one artist.
+- Avoid showing the same small group of songs across every recommendation section.
+- Diversify among compatible artists.
+- Include multiple relevant subgenres.
+- Introduce occasional new artists.
+
+Implement artist caps and diversity constraints as configurable rules rather than rigid universal limits.
+
+Do not sacrifice relevance simply to maximize variety.
+
+If the candidate pool is small, relax diversity restrictions gracefully.
+
+## Duplicate Song Detection
+
+Different music providers may represent the same song with different identifiers.
+
+Use normalized metadata to identify likely duplicates.
+
+Consider:
+
+- Track title.
+- Primary artist.
+- Album.
+- Duration.
+- Version information.
+- Explicit versus clean versions.
+- Live versus studio recordings.
+- Remix and acoustic versions.
+
+Do not treat every song with the same title as identical.
+
+Preserve legitimate versions, remixes, live performances, and alternate recordings when appropriate.
+
+---
+
+# 9. DESIGN A SMART COLD-START SYSTEM
+
+A new user may have no listening history.
+
+Do not generate meaningless recommendations or an empty Home screen.
+
+Use a progressive onboarding strategy.
+
+Possible sources of initial recommendations:
+
+- Optional favorite artists.
+- Optional genre selection.
+- Optional language selection.
+- Popular tracks in selected genres.
+- Reliable provider recommendations.
+- Diverse discovery candidates.
+
+Keep onboarding optional and lightweight.
+
+As the user listens, gradually reduce dependence on generic popularity and increase personalization.
+
+Use confidence thresholds to decide when the user's own behavioral data is reliable enough to influence recommendations.
+
+If there is insufficient evidence for a particular feature, fall back to other available signals.
+
+Do not fabricate a personalized profile for a new user.
+
+---
+
+# 10. IMPLEMENT AN ADAPTIVE FEEDBACK LOOP
+
+The recommendation engine must improve as the user interacts with it.
+
+After every meaningful listening event:
+
+1. Validate the event.
+2. Update the user's interaction history.
+3. Update relevant aggregate statistics.
+4. Update the user's taste profile when appropriate.
+5. Refresh recommendation caches when necessary.
+6. Use the updated profile for future recommendations.
+
+Avoid expensive recomputation after every second of playback.
+
+Use incremental profile updates, event batching, or background processing where appropriate.
+
+Distinguish short-term changes in interest from long-term preferences.
+
+For example, listening to five rock songs during one session may indicate a temporary interest in rock without meaning the user has abandoned their usual preferences.
+
+Give recent behavior meaningful influence while retaining historical context.
+
+Implement time decay so old listening events gradually lose influence.
+
+Do not erase useful long-term preferences simply because the user explores a different genre for a day.
+
+---
+
+# 11. DATABASE AND BACKEND REQUIREMENTS
+
+Inspect the existing database before introducing new tables.
+
+Reuse existing structures whenever possible.
+
+If the application uses Supabase, design appropriate tables or adapt existing ones for:
+
+- Listening events.
+- User taste profiles.
+- Track metadata.
+- Artist affinity.
+- Genre affinity.
+- Recommendation impressions.
+- Recommendation feedback.
+- Recently played history.
+- Optional recommendation cache.
+
+Use appropriate foreign keys, indexes, constraints, and timestamps.
+
+Ensure the schema supports efficient retrieval of recent events and user-specific history.
+
+## Security Requirements
+
+If Supabase is used:
+
+- Enable Row Level Security where appropriate.
+- Users must only access their own private listening history and profile.
+- Prevent users from modifying other users' recommendation data.
+- Never expose service-role credentials in client code.
+- Keep privileged recommendation operations on trusted backend infrastructure.
+- Validate incoming playback events.
+- Protect any public aggregate statistics against inappropriate access.
+
+Do not introduce unnecessary infrastructure or paid services.
+
+The application should remain usable with its existing free or low-cost architecture wherever practical.
+
+If the project currently has no backend persistence, determine the simplest secure implementation that fits the architecture instead of assuming one exists.
+
+---
+
+# 12. HANDLE MUSIC PROVIDER LIMITATIONS CORRECTLY
+
+Recommendations are only useful if the suggested songs can actually be played.
+
+Inspect every music provider currently integrated into VYBE.
+
+Understand:
+
+- Which provider supplies search results.
+- Which provider supplies playable tracks.
+- Whether stable track identifiers exist.
+- Whether artist and genre metadata are available.
+- Whether audio features are available.
+- Whether related-artist endpoints exist.
+- Whether recommendation endpoints exist.
+- Whether provider-specific rate limits apply.
+- Whether song availability differs between regions.
+- Whether the app can access a valid playback URL.
+
+Create a provider-independent internal track representation where appropriate.
+
+Normalize metadata from different providers into a common format.
+
+Do not mix incompatible provider identifiers.
+
+Do not recommend unavailable tracks when reliable availability information exists.
+
+If a candidate fails to play, handle the failure gracefully and move to the next suitable candidate.
+
+Do not pretend that an API supports a feature it does not provide.
+
+If no suitable metadata or recommendation API exists, implement a local content-based ranking system using the metadata that is actually available.
+
+Do not make paid APIs a mandatory dependency.
+
+---
+
+# 13. BUILD RECOMMENDATION EXPLANATIONS
+
+Optionally associate recommendations with short, accurate explanations, such as:
+
+- Because you listen to this artist.
+- Similar to your recent favorites.
+- More Punjabi romantic songs.
+- Inspired by your recent listening.
+- A new artist matching your taste.
+
+Only display an explanation when its underlying evidence exists.
+
+Do not claim that a song is recommended because of a user's listening habits when no relevant listening history has been collected.
+
+Keep the UI minimal.
+
+The main priority is relevant music, not lengthy descriptions of the recommendation algorithm.
+
+---
+
+# 14. PERFORMANCE REQUIREMENTS
+
+Recommendations must be fast enough for a responsive music application.
+
+Implement:
+
+- Efficient candidate retrieval.
+- Indexed database queries.
+- Cached user taste profiles.
+- Cached recommendation lists where appropriate.
+- Incremental profile updates.
+- Pagination or bounded result sets.
+- Deduplication before expensive ranking.
+- Graceful handling of provider timeouts.
+- Cache invalidation when user preferences change.
+
+Do not fetch thousands of tracks merely to return ten recommendations.
+
+Use staged candidate generation:
+
+Stage 1: Retrieve a manageable pool of possible songs.
+
+Stage 2: Remove unavailable tracks and duplicates.
+
+Stage 3: Score the remaining candidates.
+
+Stage 4: Apply repetition penalties and diversity rules.
+
+Stage 5: Return the best candidates.
+
+Stage 6: Refill the queue when necessary.
+
+Use asynchronous processing when beneficial.
+
+Do not block playback while waiting for nonessential recommendation calculations.
+
+If recommendations cannot be retrieved, continue playback using an appropriate cached or local fallback.
+
+---
+
+# 15. BUILD A RECOMMENDATION EVALUATION SYSTEM
+
+Do not declare the algorithm successful merely because it runs without errors.
+
+Implement logging and offline evaluation using available historical listening data.
+
+Evaluate:
+
+- Recommendation click-through rate.
+- Average listening duration after a recommendation.
+- Completion rate.
+- Skip rate.
+- Favorite rate.
+- Playlist-addition rate.
+- Repeat-listening rate.
+- Catalog coverage.
+- Artist diversity.
+- Track diversity.
+- Duplicate rate.
+- Percentage of recommendations that are actually playable.
+- Percentage of recommendations matching the intended radio context.
+
+Track recommendation impressions as well as playback events.
+
+A recommendation that is never displayed must not be counted as an unsuccessful user rejection.
+
+Avoid optimizing exclusively for listening duration.
+
+A recommendation engine should respect explicit dislikes and user controls even if certain tracks increase engagement.
+
+Where sufficient data exists, compare the new algorithm with the existing recommendation system.
+
+Use historical data to perform offline comparisons where possible.
+
+Avoid claiming statistical improvement without adequate evidence.
+
+---
+
+# 16. TEST REAL-WORLD SCENARIOS
+
+Create automated tests for the recommendation engine.
+
+Test at least the following scenarios.
+
+### Scenario 1: Punjabi Music Listener
+
+The user repeatedly listens to Punjabi romantic songs.
+
+Expected result:
+- Punjabi romantic songs rank highly.
+- Related artists appear.
+- Compatible Hindi or other-language discoveries may appear.
+- Unrelated genres do not dominate the results.
+
+### Scenario 2: Genre Exploration
+
+A user who normally listens to Bollywood searches for and plays rock music.
+
+Expected result:
+- The current session begins adapting toward rock.
+- Related rock tracks appear.
+- The user's long-term profile changes gradually.
+
+### Scenario 3: Repeated Skipping
+
+The user repeatedly skips songs from a particular artist.
+
+Expected result:
+- Similar songs gradually receive lower rankings.
+- One skip does not permanently suppress the artist.
+- Explicitly favorited songs are handled appropriately.
+
+### Scenario 4: Strong Favorite
+
+The user repeatedly listens to a song and adds it to favorites.
+
+Expected result:
+- Similar music becomes more prominent.
+- Related artists may be introduced.
+- The same song is not endlessly repeated in autoplay.
+
+### Scenario 5: Song Radio
+
+The user starts radio from a specific song.
+
+Expected result:
+- The initial recommendations are strongly related to the seed song.
+- The user's taste helps rank otherwise similar candidates.
+- The radio does not drift immediately into unrelated genres.
+
+### Scenario 6: Queue Repetition
+
+The user plays a long sequence of songs.
+
+Expected result:
+- Upcoming songs are not duplicated.
+- Recently played songs are penalized.
+- Different artists and relevant tracks are represented.
+
+### Scenario 7: New User
+
+A new user has no listening history.
+
+Expected result:
+- The Home screen still works.
+- Recommendations come from available catalog metadata and reliable fallback sources.
+- Personalization increases as real listening evidence becomes available.
+
+### Scenario 8: Multiple Users
+
+Two users have different listening histories.
+
+Expected result:
+- Their personalized recommendations differ when the available data supports different preferences.
+- Their private listening histories remain isolated.
+
+### Scenario 9: Missing Metadata
+
+A song has a title and artist but no genre or audio features.
+
+Expected result:
+- The song can still participate in recommendations.
+- Missing metadata does not cause crashes or automatic rejection.
+
+### Scenario 10: Provider Failure
+
+A music provider returns an error or becomes unavailable.
+
+Expected result:
+- The application remains responsive.
+- Playback is not unnecessarily interrupted.
+- The recommendation system uses suitable fallbacks.
+
+---
+
+# 17. IMPLEMENTATION QUALITY REQUIREMENTS
+
+Follow these engineering rules throughout the implementation.
+
+1. Read the existing project before editing files.
+2. Identify the existing recommendation entry points.
+3. Preserve the current application architecture unless a change is justified.
+4. Reuse existing database tables, hooks, services, and state management.
+5. Keep recommendation logic separate from UI components.
+6. Use clear, typed interfaces where the project supports TypeScript.
+7. Avoid giant monolithic functions.
+8. Avoid duplicating recommendation logic across multiple screens.
+9. Add proper error handling and structured diagnostic logs.
+10. Do not use mock listening data in production.
+11. Do not hardcode one user's preferences.
+12. Do not generate fake listening history to make personalization appear functional.
+13. Do not silently replace existing music providers.
+14. Do not break authentication, playback, search, playlists, or queue management.
+15. Do not introduce paid dependencies without approval.
+16. Do not remove existing working features simply to simplify implementation.
+17. Never claim that an API, database migration, or integration works without testing it.
+18. Keep migrations reversible or provide a clear recovery procedure where practical.
+19. Respect existing project conventions.
+20. Document important ranking decisions and configuration options.
+
+Make changes incrementally and validate each stage.
+
+---
+
+# 18. FINAL EXECUTION CHECKLIST
+
+After implementation, run the appropriate project checks.
+
+- Install dependencies only when necessary.
+- Run linting.
+- Run type checking.
+- Run unit tests.
+- Run recommendation-specific tests.
+- Run the production build.
+- Test existing search functionality.
+- Test song playback.
+- Test autoplay.
+- Test song radio.
+- Test recommendation refresh.
+- Test listening-history persistence.
+- Test user isolation and database permissions.
+- Test empty-history fallback behavior.
+- Test duplicate prevention.
+- Test provider failures.
+
+Fix regressions introduced by your changes.
+
+Do not modify unrelated features unless required to complete the recommendation system.
+
+If database migrations or environment variables are required, document the exact steps needed to apply them.
+
+If external credentials or provider capabilities are missing, implement everything possible without them and clearly identify the remaining dependency.
+
+---
+
+# 19. REQUIRED FINAL REPORT
+
+After completing the implementation, provide a concise but technically accurate report containing:
+
+1. Problems discovered in the existing recommendation system.
+2. Root causes of irrelevant recommendations.
+3. Files created or modified.
+4. Changes made to the ranking algorithm.
+5. Listening events now tracked.
+6. How user preferences are learned and updated.
+7. How song radio differs from Home recommendations.
+8. How autoplay avoids repetition.
+9. Database changes and required migrations.
+10. Security and privacy protections.
+11. Tests executed and their actual results.
+12. Features that are fully functional.
+13. Features that remain incomplete and why.
+14. Any manual steps required to finish setup.
+
+Distinguish implemented functionality from proposed future improvements.
+
+Do not report a successful test unless it actually passed.
+
+# FINAL DIRECTIVE
+
+Build a genuine, adaptive, behavior-driven recommendation system for VYBE.
+
+The goal is not to copy Spotify's proprietary implementation. The goal is to reproduce the useful principles behind modern personalized music discovery using VYBE's actual architecture, available music catalog, user behavior, and infrastructure.
+
+**The recommendation engine must learn from real listening behavior, understand the difference between a temporary interest and a long-term preference, maintain relevance to the current song, reduce repetitive recommendations, and improve through measurable feedback.**
+
+Start by auditing the codebase. Then implement, test, and document the complete system rather than merely explaining how it could be built.
