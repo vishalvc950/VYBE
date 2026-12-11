@@ -2,6 +2,7 @@
 
 import android.content.Context
 import androidx.room.Room
+import com.auraglass.music.data.local.LikedTrackEntity
 import com.auraglass.music.data.local.PlayHistoryEntity
 import com.auraglass.music.data.local.PlaylistEntity
 import com.auraglass.music.data.local.PlaylistTrackCrossRef
@@ -60,7 +61,7 @@ class MusicRepository private constructor(context: Context) {
     suspend fun toggleLike(track: Track): Boolean {
         db.trackDao().upsert(TrackEntity.from(track))
         val liked = db.likedDao().isLiked(track.id)
-        if (liked) db.likedDao().unlike(track.id) else db.likedDao().like(track.id)
+        if (liked) db.likedDao().unlike(track.id) else db.likedDao().like(LikedTrackEntity(trackId = track.id))
         return !liked
     }
 
@@ -134,4 +135,5 @@ class MusicRepository private constructor(context: Context) {
             }
     }
 }
+
 

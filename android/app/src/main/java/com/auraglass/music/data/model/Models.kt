@@ -1,9 +1,5 @@
-package com.auraglass.music.data.model
+﻿package com.auraglass.music.data.model
 
-import android.os.Parcelable
-import kotlinx.parcelize.Parcelize
-
-@Parcelize
 data class Track(
     val id: String,
     val title: String,
@@ -17,7 +13,7 @@ data class Track(
     val moodTags: List<String> = emptyList(),
     val language: String = "en",
     val playCount: Long = 0L,
-) : Parcelable {
+) {
     val durationSeconds: Long get() = durationMs / 1000
 
     fun formatDuration(): String {
